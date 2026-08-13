@@ -1,0 +1,21 @@
+# ==========================================================================
+# ARCHIVO: frontend/.gitignore
+# ARCHIVOS Y CARPETAS IGNORADOS POR GIT EN FRONTEND - ALIANZA FRANCESA
+# ==========================================================================
+
+# Dependencias
+node_modules/
+
+# Variables de entorno
+.env
+.env.local
+.env.development.local
+.env.production.local
+
+# Build de producción (Vite / React)
+dist/
+build/
+
+# Logs y caché
+.DS_Store
+*.local
