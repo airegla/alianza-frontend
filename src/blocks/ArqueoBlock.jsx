@@ -1,55 +1,70 @@
+/**
+ * Nombre: ArqueoBlock.jsx
+ * Ruta relativa: frontend/src/blocks/ArqueoBlock.jsx
+ * Descripción: Arqueo y cierre diario con KPIs, buscador y paginador en movimientos del turno e historial de cierres.
+ */
+
 import React, { useState, useMemo } from 'react';
 import { Table } from '../ui/Table';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import CashMovementModal from './CashMovementModal';
+import { TwoCol, ThreeCol, OneLine, FormSection } from '../ui/FormLayout';
 import { formatCurrency, formatDate } from '../utils/formatters';
 
 const ITEMS_PER_PAGE = 8;
 
-export default function ArqueoBlock({
-  cashStatus,
-  receipts = [],
-  closureHistory = [],
-  onNewMovement,
-  onCloseCash,
-  onUpdateReceiptPayment,
-}) {
+export default function ArqueoBlock({ cashStatus, receipts = [], closureHistory = [], onNewMovement, onCloseCash, onUpdateReceiptPayment }) {
   const [subTab, setSubTab] = useState('current');
   const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
   const [closeCashInput, setCloseCashInput] = useState('');
-
+  const [isClosingCash, setIsClosingCash] = useState(false);
   const [selectedClosure, setSelectedClosure] = useState(null);
+
+  // Estados de Búsqueda y Paginación
+  const [movementSearch, setMovementSearch] = useState('');
+  const [movementPage, setMovementPage] = useState(1);
+
   const [closureSearch, setClosureSearch] = useState('');
   const [closureDateFilter, setClosureDateFilter] = useState('');
   const [closurePage, setClosurePage] = useState(1);
 
   const [receiptSearch, setReceiptSearch] = useState('');
   const [receiptPage, setReceiptPage] = useState(1);
+
   const [receiptEditModal, setReceiptEditModal] = useState({ isOpen: false, receipt: null, newMethod: 'CASH' });
 
   const breakdown = cashStatus?.breakdown || {};
   const activeClosureId = cashStatus?.id;
   const activeMovements = cashStatus?.movements || [];
 
-  // CORRECCIÓN: Filtra solo los comprobantes correspondientes a la caja actualmente abierta
+  // Paginación y Filtrado de Movimientos del Turno Activo
+  const filteredMovements = useMemo(() => {
+    if (!movementSearch.trim()) return activeMovements;
+    const term = movementSearch.toLowerCase();
+    return activeMovements.filter((m) => {
+      const matchConcept = (m.concept || '').toLowerCase().includes(term);
+      const matchMethod = (m.paymentMethod || '').toLowerCase().includes(term);
+      return matchConcept || matchMethod;
+    });
+  }, [activeMovements, movementSearch]);
+
+  const paginatedMovements = useMemo(() => {
+    const start = (movementPage - 1) * ITEMS_PER_PAGE;
+    return filteredMovements.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredMovements, movementPage]);
+
+  const totalMovementPages = Math.ceil(filteredMovements.length / ITEMS_PER_PAGE) || 1;
+
+  // Comprobantes de Caja Activa
   const activeClosureReceipts = useMemo(() => {
     if (!activeClosureId) return [];
-    return receipts.filter((r) => {
-      const belongsToActiveClosure = r.cashMovements && r.cashMovements.some((cm) => cm.cashClosureId === activeClosureId);
-      return belongsToActiveClosure;
-    });
+    return receipts.filter((r) => r.cashMovements && r.cashMovements.some((cm) => cm.cashClosureId === activeClosureId));
   }, [receipts, activeClosureId]);
 
   const filteredReceipts = useMemo(() => {
-    return activeClosureReceipts.filter((r) => {
-      return (
-        !receiptSearch ||
-        r.receiptNumber.toLowerCase().includes(receiptSearch.toLowerCase()) ||
-        `${r.user?.lastName || ''} ${r.user?.firstName || ''}`.toLowerCase().includes(receiptSearch.toLowerCase())
-      );
-    });
+    return activeClosureReceipts.filter((r) => !receiptSearch || r.receiptNumber.toLowerCase().includes(receiptSearch.toLowerCase()) || `${r.user?.lastName || ''} ${r.user?.firstName || ''}`.toLowerCase().includes(receiptSearch.toLowerCase()));
   }, [activeClosureReceipts, receiptSearch]);
 
   const paginatedReceipts = useMemo(() => {
@@ -59,12 +74,10 @@ export default function ArqueoBlock({
 
   const totalReceiptPages = Math.ceil(filteredReceipts.length / ITEMS_PER_PAGE) || 1;
 
+  // Historial de Cierres
   const filteredClosures = useMemo(() => {
     return closureHistory.filter((c) => {
-      const matchSearch =
-        !closureSearch ||
-        (c.notes || '').toLowerCase().includes(closureSearch.toLowerCase()) ||
-        `${c.closedBy?.firstName || ''} ${c.closedBy?.lastName || ''}`.toLowerCase().includes(closureSearch.toLowerCase());
+      const matchSearch = !closureSearch || (c.notes || '').toLowerCase().includes(closureSearch.toLowerCase());
       const matchDate = !closureDateFilter || new Date(c.openedAt).toISOString().split('T')[0] === closureDateFilter;
       return matchSearch && matchDate;
     });
@@ -77,301 +90,260 @@ export default function ArqueoBlock({
 
   const totalClosurePages = Math.ceil(filteredClosures.length / ITEMS_PER_PAGE) || 1;
 
-  const closureColumns = [
-    { key: 'openedAt', label: 'Apertura', render: (row) => formatDate(row.openedAt) },
-    { key: 'closedAt', label: 'Cierre', render: (row) => (row.closedAt ? formatDate(row.closedAt) : 'En curso') },
-    { key: 'expectedCash', label: 'Esperado ($)', render: (row) => formatCurrency(row.expectedCash) },
-    { key: 'actualCash', label: 'Real ($)', render: (row) => formatCurrency(row.actualCash || 0) },
+  // Definición de Columnas para Tablas
+  const movementColumns = [
+    { key: 'createdAt', label: 'Hora', render: (m) => <span style={{ fontFamily: 'monospace', color: '#64748b' }}>{formatDate(m.createdAt)}</span> },
+    { key: 'concept', label: 'Concepto', render: (m) => <strong style={{ fontWeight: 600, color: '#0f172a' }}>{m.concept}</strong> },
+    { key: 'paymentMethod', label: 'Medio', render: (m) => <Badge variant="info" showDot>{m.paymentMethod}</Badge> },
     {
-      key: 'cashDifference',
-      label: 'Diferencia',
-      render: (row) => (
-        <span className={Number(row.cashDifference) < 0 ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold'}>
-          {formatCurrency(row.cashDifference || 0)}
+      key: 'amount',
+      label: 'Monto',
+      align: 'right',
+      render: (m) => (
+        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: m.type === 'EXPENSE' ? '#e11d48' : '#059669' }}>
+          {m.type === 'EXPENSE' ? '-' : '+'}{formatCurrency(m.amount)}
         </span>
       ),
     },
-    { key: 'status', label: 'Estado', render: (row) => <Badge variant={row.status === 'CLOSED' ? 'gray' : 'success'}>{row.status}</Badge> },
+  ];
+
+  const closureColumns = [
+    { key: 'openedAt', label: 'Apertura', render: (r) => formatDate(r.openedAt) },
+    { key: 'closedAt', label: 'Cierre', render: (r) => (r.closedAt ? formatDate(r.closedAt) : 'En curso') },
+    { key: 'expectedCash', label: 'Esperado', align: 'right', render: (r) => formatCurrency(r.expectedCash) },
+    { key: 'actualCash', label: 'Real', align: 'right', render: (r) => formatCurrency(r.actualCash || 0) },
     {
-      key: 'actions',
-      label: 'Acción',
-      render: (row) => (
-        <Button size="sm" variant="secondary" onClick={() => setSelectedClosure(row)}>
-          👁 Detalle
-        </Button>
+      key: 'cashDifference',
+      label: 'Diferencia',
+      align: 'right',
+      render: (r) => (
+        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: Number(r.cashDifference) < 0 ? '#e11d48' : '#059669' }}>
+          {formatCurrency(r.cashDifference || 0)}
+        </span>
       ),
     },
+    { key: 'status', label: 'Estado', render: (r) => <Badge variant={r.status === 'CLOSED' ? 'neutral' : 'success'} showDot>{r.status === 'CLOSED' ? 'CERRADA' : 'ABIERTA'}</Badge> },
+    { key: 'actions', label: 'Acción', align: 'right', render: (r) => <Button size="sm" variant="outline" onClick={() => setSelectedClosure(r)}>👁 Detalle</Button> },
   ];
 
   const pendingReceiptColumns = [
-    { key: 'receiptNumber', label: 'Nº Recibo', render: (row) => <strong className="font-mono text-sky-700">{row.receiptNumber}</strong> },
-    { key: 'issueDate', label: 'Fecha', render: (row) => formatDate(row.issueDate) },
-    { key: 'user', label: 'Cliente', render: (row) => (row.user ? `${row.user.lastName}, ${row.user.firstName}` : '-') },
-    { key: 'totalAmount', label: 'Monto ($)', render: (row) => <strong className="font-mono text-emerald-700">{formatCurrency(row.totalAmount)}</strong> },
-    { key: 'paymentMethod', label: 'Forma Pago', render: (row) => <Badge variant="info">{row.paymentMethod}</Badge> },
-    {
-      key: 'actions',
-      label: 'Acción',
-      render: (row) => (
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => setReceiptEditModal({ isOpen: true, receipt: row, newMethod: row.paymentMethod })}
-        >
-          ✏️ Cambiar Pago
-        </Button>
-      ),
-    },
+    { key: 'receiptNumber', label: 'Nº Recibo', render: (r) => <strong style={{ fontFamily: 'monospace', color: '#0284c7' }}>{r.receiptNumber}</strong> },
+    { key: 'issueDate', label: 'Fecha', render: (r) => formatDate(r.issueDate) },
+    { key: 'user', label: 'Cliente', render: (r) => (r.user ? `${r.user.lastName}, ${r.user.firstName}` : '-') },
+    { key: 'totalAmount', label: 'Monto', align: 'right', render: (r) => <strong style={{ fontFamily: 'monospace', color: '#059669' }}>{formatCurrency(r.totalAmount)}</strong> },
+    { key: 'paymentMethod', label: 'Pago', render: (r) => <Badge variant="info" showDot>{r.paymentMethod}</Badge> },
+    { key: 'actions', label: 'Acción', align: 'right', render: (r) => <Button size="sm" variant="outline" onClick={() => setReceiptEditModal({ isOpen: true, receipt: r, newMethod: r.paymentMethod })}>✏ Cambiar Pago</Button> },
   ];
 
   const handleCloseCashSubmit = async () => {
-    if (closeCashInput === '' || isNaN(closeCashInput)) {
-      return alert('Por favor, ingresá el monto contado en efectivo presente en la caja.');
-    }
-    if (window.confirm(`¿Confirmás el cierre y arqueo de caja con un saldo real de $${closeCashInput}?`)) {
-      await onCloseCash(closeCashInput);
-      setCloseCashInput('');
-      alert('🔒 ¡Caja arqueada y cerrada correctamente!');
+    if (closeCashInput === '' || isNaN(closeCashInput)) return alert('Ingresá monto contado');
+    if (window.confirm(`¿Confirmás cierre con $${closeCashInput}?`)) {
+      setIsClosingCash(true);
+      try {
+        await onCloseCash(closeCashInput);
+        setCloseCashInput('');
+        alert('🔒 Caja cerrada exitosamente');
+      } catch {
+        alert('Error al cerrar caja');
+      } finally {
+        setIsClosingCash(false);
+      }
     }
   };
 
   return (
-    <div className="space-y-5">
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <span className="kpi-label">💵 Efectivo Esperado</span>
-          <div className="kpi-value accent">{formatCurrency(breakdown.CASH || 0)}</div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <ThreeCol gap={12}>
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', background: '#fff' }}>
+          <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>💵 Efectivo Esperado</span>
+          <div style={{ fontSize: '18px', fontWeight: 900, fontFamily: 'monospace', color: '#059669' }}>{formatCurrency(breakdown.CASH || 0)}</div>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">🏦 Transferencias</span>
-          <div className="kpi-value">{formatCurrency(breakdown.TRANSFER || 0)}</div>
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', background: '#fff' }}>
+          <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>🏦 Transferencias</span>
+          <div style={{ fontSize: '18px', fontWeight: 900, fontFamily: 'monospace' }}>{formatCurrency(breakdown.TRANSFER || 0)}</div>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">💳 Débito</span>
-          <div className="kpi-value">{formatCurrency(breakdown.DEBIT_CARD || 0)}</div>
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', background: '#fff' }}>
+          <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>🔴 Egresos</span>
+          <div style={{ fontSize: '18px', fontWeight: 900, fontFamily: 'monospace', color: '#e11d48' }}>{formatCurrency(breakdown.EXPENSES || 0)}</div>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">💳 Crédito</span>
-          <div className="kpi-value">{formatCurrency(breakdown.CREDIT_CARD || 0)}</div>
-        </div>
-        <div className="kpi-card">
-          <span className="kpi-label">🔴 Egresos / Gastos</span>
-          <div className="kpi-value text-rose-600">{formatCurrency(breakdown.EXPENSES || 0)}</div>
-        </div>
-      </div>
+      </ThreeCol>
 
-      <div className="finance-tabs-bar subtabs">
-        <button
-          className={`finance-tab-btn ${subTab === 'current' ? 'active' : ''}`}
-          onClick={() => setSubTab('current')}
-        >
-          Caja Activa en Curso
-        </button>
-        <button
-          className={`finance-tab-btn ${subTab === 'pendingReceipts' ? 'active' : ''}`}
-          onClick={() => setSubTab('pendingReceipts')}
-        >
-          Comprobantes de la Caja Activa ({activeClosureReceipts.length})
-        </button>
-        <button
-          className={`finance-tab-btn ${subTab === 'closures' ? 'active' : ''}`}
-          onClick={() => setSubTab('closures')}
-        >
-          Historial de Cajas Cerradas
-        </button>
-      </div>
+      <OneLine gap={8}>
+        {[
+          { k: 'current', l: 'Caja Activa' },
+          { k: 'pendingReceipts', l: `Comprobantes (${activeClosureReceipts.length})` },
+          { k: 'closures', l: 'Historial' },
+        ].map((t) => (
+          <button
+            key={t.k}
+            onClick={() => setSubTab(t.k)}
+            style={{
+              flex: '0 0 auto',
+              padding: '8px 14px',
+              borderRadius: '999px',
+              border: '1px solid #cbd5e1',
+              background: subTab === t.k ? '#0f172a' : '#fff',
+              color: subTab === t.k ? '#38bdf8' : '#334155',
+              fontWeight: 700,
+              fontSize: '12px',
+            }}
+          >
+            {t.l}
+          </button>
+        ))}
+      </OneLine>
 
       {subTab === 'current' && (
-        <div className="finance-card space-y-4">
-          <div className="flex justify-between items-center border-b pb-2">
-            <div>
-              <h4 className="font-bold text-slate-800 text-sm">Operaciones y Arqueo Diario</h4>
-              <span className="text-xs text-slate-500">Sesión iniciada el {formatDate(cashStatus?.openedAt)}</span>
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => setIsMovementModalOpen(true)}>
-              + Ingreso / Egreso / Ajuste
-            </Button>
+        <FormSection title="Operaciones y Arqueo Diario" icon="📊">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <span style={{ fontSize: '11px', color: '#64748b' }}>Sesión iniciada {formatDate(cashStatus?.openedAt)}</span>
+            <Button variant="outline" size="sm" onClick={() => setIsMovementModalOpen(true)}>➕ Ingreso / Egreso</Button>
           </div>
-
-          <div className="bg-slate-900 text-white p-4 rounded-lg flex flex-wrap gap-4 items-end justify-between">
-            <div className="flex-1 min-w-[220px]">
-              <label className="block text-xs font-bold text-sky-400 mb-1">Monto contado real en efectivo ($)</label>
+          <TwoCol>
+            <div>
+              <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#0ea5e9' }}>Monto contado real en efectivo ($)</label>
               <input
                 type="number"
                 placeholder="0.00"
                 value={closeCashInput}
                 onChange={(e) => setCloseCashInput(e.target.value)}
-                className="filter-input w-full font-mono font-bold text-slate-900 text-base"
+                style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontWeight: 700, fontSize: '14px' }}
               />
             </div>
-            <Button variant="primary" className="h-10" onClick={handleCloseCashSubmit}>
-              🔒 Arquear y Cerrar Caja Diario
-            </Button>
-          </div>
+            <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+              <Button variant="primary" onClick={handleCloseCashSubmit} isLoading={isClosingCash} style={{ width: '100%' }}>🔒 Arquear y Cerrar Caja</Button>
+            </div>
+          </TwoCol>
 
-          <div className="pt-2">
-            <h5 className="font-bold text-xs text-slate-700 mb-2">Movimientos del Turno Abierto</h5>
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-100 font-semibold text-slate-700">
-                <tr>
-                  <th className="p-2 border-b">Hora</th>
-                  <th className="p-2 border-b">Concepto</th>
-                  <th className="p-2 border-b">Medio</th>
-                  <th className="p-2 border-b text-right">Monto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activeMovements.length > 0 ? (
-                  activeMovements.map((m) => (
-                    <tr key={m.id} className="border-b hover:bg-slate-50">
-                      <td className="p-2 text-slate-500 font-mono">{formatDate(m.createdAt)}</td>
-                      <td className="p-2 font-medium">{m.concept}</td>
-                      <td className="p-2"><Badge variant="info">{m.paymentMethod}</Badge></td>
-                      <td className={`p-2 text-right font-mono font-bold ${m.type === 'EXPENSE' ? 'text-rose-600' : 'text-emerald-700'}`}>
-                        {m.type === 'EXPENSE' ? '-' : '+'}{formatCurrency(m.amount)}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="4" className="p-4 text-center text-slate-400 italic">No hay movimientos registrados en este turno de caja.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+          <div style={{ marginTop: '16px' }}>
+            <h5 style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', margin: '0 0 8px 0' }}>Movimientos del Turno</h5>
+            <OneLine>
+              <input
+                type="text"
+                placeholder="🔍 Buscar por concepto o medio de pago..."
+                value={movementSearch}
+                onChange={(e) => {
+                  setMovementSearch(e.target.value);
+                  setMovementPage(1);
+                }}
+                style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+              />
+              <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace', flex: '0 0 auto' }}>
+                {filteredMovements.length} movimientos
+              </span>
+            </OneLine>
+
+            <div style={{ marginTop: '12px' }}>
+              <Table columns={movementColumns} data={paginatedMovements} emptyMessage="No hay movimientos registrados en este turno." />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '12px' }}>
+              <span>Página {movementPage}/{totalMovementPages}</span>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <Button size="sm" variant="outline" disabled={movementPage === 1} onClick={() => setMovementPage((p) => p - 1)}>
+                  Anterior
+                </Button>
+                <Button size="sm" variant="outline" disabled={movementPage === totalMovementPages} onClick={() => setMovementPage((p) => p + 1)}>
+                  Siguiente
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
+        </FormSection>
       )}
 
       {subTab === 'pendingReceipts' && (
-        <div className="space-y-3">
-          <div className="filter-bar">
-            <div className="filter-group">
-              <input
-                type="text"
-                placeholder="🔍 Buscar recibo o cliente de esta caja..."
-                value={receiptSearch}
-                onChange={(e) => {
-                  setReceiptSearch(e.target.value);
-                  setReceiptPage(1);
-                }}
-                className="filter-input w-64"
-              />
+        <FormSection title={`Comprobantes Caja Activa (${activeClosureReceipts.length})`} icon="🧾">
+          <OneLine>
+            <input
+              type="text"
+              placeholder="🔍 Buscar recibo o cliente..."
+              value={receiptSearch}
+              onChange={(e) => {
+                setReceiptSearch(e.target.value);
+                setReceiptPage(1);
+              }}
+              style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+            />
+          </OneLine>
+          <div style={{ marginTop: '12px' }}>
+            <Table columns={pendingReceiptColumns} data={paginatedReceipts} emptyMessage="No hay comprobantes en esta caja." />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '12px' }}>
+            <span>Página {receiptPage}/{totalReceiptPages}</span>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <Button size="sm" variant="outline" disabled={receiptPage === 1} onClick={() => setReceiptPage((p) => p - 1)}>
+                Anterior
+              </Button>
+              <Button size="sm" variant="outline" disabled={receiptPage === totalReceiptPages} onClick={() => setReceiptPage((p) => p + 1)}>
+                Siguiente
+              </Button>
             </div>
           </div>
-
-          <Table columns={pendingReceiptColumns} data={paginatedReceipts} emptyMessage="No hay comprobantes emitidos en el turno de caja actual." />
-
-          <div className="pagination-container">
-            <span>Página {receiptPage} de {totalReceiptPages}</span>
-            <div className="pagination-controls">
-              <button className="page-btn" disabled={receiptPage === 1} onClick={() => setReceiptPage((p) => p - 1)}>Anterior</button>
-              <button className="page-btn" disabled={receiptPage === totalReceiptPages} onClick={() => setReceiptPage((p) => p + 1)}>Siguiente</button>
-            </div>
-          </div>
-        </div>
+        </FormSection>
       )}
 
       {subTab === 'closures' && (
-        <div className="space-y-3">
-          <div className="filter-bar">
-            <div className="filter-group">
-              <input
-                type="text"
-                placeholder="🔍 Buscar en notas o responsable..."
-                value={closureSearch}
-                onChange={(e) => {
-                  setClosureSearch(e.target.value);
-                  setClosurePage(1);
-                }}
-                className="filter-input"
-              />
-            </div>
-            <div className="filter-group">
-              <span>Fecha:</span>
-              <input
-                type="date"
-                value={closureDateFilter}
-                onChange={(e) => {
-                  setClosureDateFilter(e.target.value);
-                  setClosurePage(1);
-                }}
-                className="filter-input"
-              />
+        <FormSection title="Historial Cajas Cerradas" icon="📚">
+          <OneLine>
+            <input
+              type="text"
+              placeholder="🔍 Buscar notas o responsable..."
+              value={closureSearch}
+              onChange={(e) => {
+                setClosureSearch(e.target.value);
+                setClosurePage(1);
+              }}
+              style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+            />
+            <input
+              type="date"
+              value={closureDateFilter}
+              onChange={(e) => {
+                setClosureDateFilter(e.target.value);
+                setClosurePage(1);
+              }}
+              style={{ flex: '0 0 160px', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+            />
+          </OneLine>
+          <div style={{ marginTop: '12px' }}>
+            <Table columns={closureColumns} data={paginatedClosures} emptyMessage="Sin cierres." />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '12px' }}>
+            <span>Página {closurePage}/{totalClosurePages}</span>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <Button size="sm" variant="outline" disabled={closurePage === 1} onClick={() => setClosurePage((p) => p - 1)}>
+                Anterior
+              </Button>
+              <Button size="sm" variant="outline" disabled={closurePage === totalClosurePages} onClick={() => setClosurePage((p) => p + 1)}>
+                Siguiente
+              </Button>
             </div>
           </div>
-
-          <Table columns={closureColumns} data={paginatedClosures} />
-
-          <div className="pagination-container">
-            <span>Página {closurePage} de {totalClosurePages}</span>
-            <div className="pagination-controls">
-              <button className="page-btn" disabled={closurePage === 1} onClick={() => setClosurePage((p) => p - 1)}>Anterior</button>
-              <button className="page-btn" disabled={closurePage === totalClosurePages} onClick={() => setClosurePage((p) => p + 1)}>Siguiente</button>
-            </div>
-          </div>
-        </div>
+        </FormSection>
       )}
 
-      <Modal isOpen={!!selectedClosure} onClose={() => setSelectedClosure(null)} title="Detalle de Caja Cerrada">
+      <Modal isOpen={!!selectedClosure} onClose={() => setSelectedClosure(null)} title="Detalle Caja Cerrada">
         {selectedClosure && (
-          <div className="space-y-3 text-xs">
-            <div className="bg-slate-900 text-white p-3 rounded-lg space-y-1">
-              <div><strong>Apertura:</strong> {formatDate(selectedClosure.openedAt)}</div>
-              <div><strong>Cierre:</strong> {formatDate(selectedClosure.closedAt)}</div>
-              <div><strong>Efectivo Esperado:</strong> ${selectedClosure.expectedCash}</div>
-              <div><strong>Efectivo Real:</strong> ${selectedClosure.actualCash}</div>
-              <div className="text-sky-400"><strong>Diferencia:</strong> ${selectedClosure.cashDifference}</div>
-              {selectedClosure.notes && <div className="text-slate-300 italic pt-1">"{selectedClosure.notes}"</div>}
-            </div>
-
-            <h5 className="font-bold text-slate-800 pt-2 border-b">Movimientos Asociados</h5>
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b text-slate-500 font-bold">
-                  <th className="py-1">Concepto</th>
-                  <th className="py-1">Medio</th>
-                  <th className="py-1 text-right">Monto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(selectedClosure.movements || []).map((m) => (
-                  <tr key={m.id} className="border-b">
-                    <td className="py-1">{m.concept}</td>
-                    <td className="py-1">{m.paymentMethod}</td>
-                    <td className="py-1 text-right font-mono font-bold">${m.amount}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '12px' }}>
+            <TwoCol>
+              <div>Esperado: {formatCurrency(selectedClosure.expectedCash)}</div>
+              <div>Real: {formatCurrency(selectedClosure.actualCash)}</div>
+            </TwoCol>
           </div>
         )}
       </Modal>
 
-      <Modal
-        isOpen={receiptEditModal.isOpen}
-        onClose={() => setReceiptEditModal({ isOpen: false, receipt: null, newMethod: 'CASH' })}
-        title="Modificar Forma de Pago del Comprobante"
-      >
-        <div className="space-y-4 text-xs">
-          <p>
-            Modificar medio de pago para el recibo <strong>{receiptEditModal.receipt?.receiptNumber}</strong>:
-          </p>
-          <select
-            value={receiptEditModal.newMethod}
-            onChange={(e) => setReceiptEditModal({ ...receiptEditModal, newMethod: e.target.value })}
-            className="filter-select w-full font-bold"
-          >
+      <Modal isOpen={receiptEditModal.isOpen} onClose={() => setReceiptEditModal({ isOpen: false, receipt: null, newMethod: 'CASH' })} title="Modificar Forma Pago">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <select value={receiptEditModal.newMethod} onChange={(e) => setReceiptEditModal({ ...receiptEditModal, newMethod: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}>
             <option value="CASH">Efectivo</option>
-            <option value="TRANSFER">Transferencia Bancaria</option>
-            <option value="DEBIT_CARD">Tarjeta de Débito</option>
-            <option value="CREDIT_CARD">Tarjeta de Crédito</option>
+            <option value="TRANSFER">Transferencia</option>
+            <option value="DEBIT_CARD">Débito</option>
+            <option value="CREDIT_CARD">Crédito</option>
           </select>
-
-          <div className="flex justify-end gap-2 pt-2 border-t">
-            <Button variant="secondary" onClick={() => setReceiptEditModal({ isOpen: false, receipt: null, newMethod: 'CASH' })}>
-              Cancelar
-            </Button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <Button variant="outline" onClick={() => setReceiptEditModal({ isOpen: false, receipt: null, newMethod: 'CASH' })}>Cancelar</Button>
             <Button
               variant="primary"
               onClick={async () => {
@@ -379,7 +351,7 @@ export default function ArqueoBlock({
                 setReceiptEditModal({ isOpen: false, receipt: null, newMethod: 'CASH' });
               }}
             >
-              💾 Guardar Cambio
+              💾 Guardar
             </Button>
           </div>
         </div>

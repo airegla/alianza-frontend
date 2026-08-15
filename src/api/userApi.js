@@ -1,3 +1,9 @@
+/**
+ * Nombre: userApi.js
+ * Ruta relativa: frontend/src/api/userApi.js
+ * Descripción: Módulo cliente de API para operaciones CRUD, consultas paginadas y filtrado de usuarios.
+ */
+
 import client from './client';
 
 export const getUsers = async (params) => {

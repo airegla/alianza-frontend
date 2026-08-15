@@ -1,89 +1,50 @@
+/**
+ * Nombre: CommissionDetailModal.jsx
+ * Ruta relativa: frontend/src/blocks/CommissionDetailModal.jsx
+ * Descripción: Ficha comisión con layout 2 columnas nuevo estilo.
+ */
+
 import React from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { Badge } from '../ui/Badge';
+import { TwoCol, FormSection } from '../ui/FormLayout';
 
-const DAYS_MAP = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 7: 'Domingo' };
+const DAYS_MAP = { 1:'Lunes',2:'Martes',3:'Miércoles',4:'Jueves',5:'Viernes',6:'Sábado',7:'Domingo' };
 
 export default function CommissionDetailModal({ isOpen, onClose, commission, onEdit }) {
   if (!commission) return null;
-
-  const students = (commission.enrollments || []).map((e) => e.student).filter(Boolean);
+  const students = (commission.enrollments||[]).map((e)=>e.student).filter(Boolean);
+  const isFull = students.length >= (commission.quota||0);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Detalle: ${commission.course?.name || 'Comisión'}`}>
-      <div className="user-form-space">
-        {/* Cabecera de Datos Principales */}
-        <div className="bg-slate-900 text-white p-4 rounded-lg shadow-sm space-y-2">
-          <div className="flex justify-between items-start">
-            <div>
-              <h4 className="text-lg font-bold text-sky-400">{commission.name}</h4>
-              <p className="text-xs text-slate-300">{commission.course?.code} - {commission.course?.name}</p>
-            </div>
-            <span className="px-2.5 py-1 text-xs font-semibold rounded bg-sky-900 text-sky-200">
-              Cupo: {students.length} / {commission.quota}
-            </span>
+    <Modal isOpen={isOpen} onClose={onClose} title={`Detalle: ${commission.course?.name || 'Comisión'}`} size="lg">
+      <div style={{ display:'flex', flexDirection:'column', gap:'14px', fontSize:'12px' }}>
+        <div style={{ background:'#0f172a', color:'#fff', padding:'16px', borderRadius:'12px', display:'flex', flexDirection:'column', gap:'12px' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:'8px' }}>
+            <div><h4 style={{ margin:0, color:'#38bdf8', fontWeight:800, fontSize:'14px' }}>{commission.name}</h4><p style={{ margin:'2px 0 0 0', fontFamily:'monospace', fontSize:'11px', color:'#cbd5e1' }}>{commission.course?.code} - {commission.course?.name}</p></div>
+            <Badge variant={isFull? 'warning':'info'} showDot>Cupo: {students.length}/{commission.quota}</Badge>
           </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-xs text-slate-200">
-            <div>
-              <strong>📍 Aula:</strong> {commission.room?.name || 'Sin aula'}
-            </div>
-            <div>
-              <strong>🗓 Horario:</strong> {DAYS_MAP[commission.dayOfWeek]} {commission.startTime} - {commission.endTime} hs
-            </div>
-            <div className="col-span-2">
-              <strong>👤 Docente:</strong> {commission.teacher ? `${commission.teacher.lastName}, ${commission.teacher.firstName} (${commission.teacher.email})` : 'Sin asignar'}
-            </div>
-          </div>
+          <TwoCol gap={10}>
+            <div><strong>📍 Aula:</strong> {commission.room?.name || 'Sin aula'}</div>
+            <div><strong>🗓 Horario:</strong> {DAYS_MAP[commission.dayOfWeek]} ({commission.startTime} - {commission.endTime} hs)</div>
+          </TwoCol>
+          <div><strong>👤 Docente:</strong> {commission.teacher? `${commission.teacher.lastName}, ${commission.teacher.firstName} (${commission.teacher.email})`:'Sin asignar'}</div>
         </div>
 
-        {/* Nómina de Alumnos Inscriptos */}
-        <div className="form-section">
-          <div className="flex justify-between items-center mb-2">
-            <h5 className="font-bold text-slate-800 text-sm">Alumnos Inscriptos ({students.length})</h5>
-          </div>
+        <FormSection title={`Alumnos Inscriptos (${students.length})`} icon="👥">
+          {students.length===0 ? <p style={{ textAlign:'center', color:'#94a3b8', fontStyle:'italic', padding:'16px', border:'1px solid #e2e8f0', borderRadius:'10px', background:'#f8fafc' }}>No hay alumnos inscriptos en esta comisión.</p> :
+          <div style={{ maxHeight:'220px', overflowY:'auto', border:'1px solid #e2e8f0', borderRadius:'10px' }}>
+            <table style={{ width:'100%', fontSize:'12px', borderCollapse:'collapse' }}>
+              <thead style={{ background:'#0f172a', color:'#38bdf8', fontSize:'11px', textTransform:'uppercase', position:'sticky', top:0 }}><tr><th style={{ padding:'8px', textAlign:'left' }}>DNI</th><th style={{ padding:'8px', textAlign:'left' }}>Nombre</th><th style={{ padding:'8px', textAlign:'left' }}>Email</th></tr></thead>
+              <tbody>{students.map((st)=><tr key={st.id} style={{ borderBottom:'1px solid #f1f5f9' }}><td style={{ padding:'8px', fontFamily:'monospace', fontWeight:600 }}>{st.dni}</td><td style={{ padding:'8px', fontWeight:700 }}>{st.lastName}, {st.firstName}</td><td style={{ padding:'8px', fontFamily:'monospace', color:'#64748b' }}>{st.email}</td></tr>)}</tbody>
+            </table>
+          </div>}
+        </FormSection>
 
-          {students.length === 0 ? (
-            <p className="text-xs text-slate-400 italic py-2">No hay alumnos inscriptos actualmente en esta comisión.</p>
-          ) : (
-            <div className="max-h-48 overflow-y-auto border border-slate-200 rounded">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-100 text-slate-700 font-semibold sticky top-0">
-                  <tr>
-                    <th className="p-2 border-b">DNI</th>
-                    <th className="p-2 border-b">Nombre Completo</th>
-                    <th className="p-2 border-b">Email</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {students.map((st) => (
-                    <tr key={st.id} className="border-b hover:bg-slate-50">
-                      <td className="p-2 font-mono">{st.dni}</td>
-                      <td className="p-2 font-medium">{st.lastName}, {st.firstName}</td>
-                      <td className="p-2 text-slate-500">{st.email}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        {/* Acciones */}
-        <div className="modal-actions">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Cerrar
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => {
-              onClose();
-              onEdit(commission);
-            }}
-          >
-            ✏️ Editar Horario / Aula
-          </Button>
+        <div style={{ display:'flex', justifyContent:'flex-end', gap:'8px', borderTop:'1px solid #e2e8f0', paddingTop:'12px' }}>
+          <Button variant="outline" onClick={onClose}>Cerrar</Button>
+          <Button variant="primary" onClick={()=>{ onClose(); onEdit(commission); }}>✏ Editar Horario / Aula</Button>
         </div>
       </div>
     </Modal>

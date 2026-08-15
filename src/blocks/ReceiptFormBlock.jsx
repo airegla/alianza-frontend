@@ -1,229 +1,199 @@
+/**
+ * Nombre: ReceiptFormBlock.jsx
+ * Ruta relativa: frontend/src/blocks/ReceiptFormBlock.jsx
+ * Descripción: Ventanilla de cobranza con detección automática de pago fuera de término, cálculo de mora y modal de aprobación/condonación.
+ */
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { getUsers } from '../api/userApi';
-import {
-  getPrices,
-  getAccountStatement,
-  issueReceipt,
-} from '../api/financeApi';
+import { getPrices, getAccountStatement, issueReceipt, getSystemParameters } from '../api/financeApi';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Badge } from '../ui/Badge';
 import { Modal } from '../ui/Modal';
+import { TwoCol, OneLine, FormSection } from '../ui/FormLayout';
 import { formatCurrency, formatDate } from '../utils/formatters';
 
 export default function ReceiptFormBlock({ onSuccess }) {
-  // Datos base
   const [users, setUsers] = useState([]);
   const [selectedUserId, setSelectedUserId] = useState('');
   const [priceList, setPriceList] = useState([]);
-
-  // Cta Cte y Deudas pendientes
   const [pendingDebits, setPendingDebits] = useState([]);
   const [userBalance, setUserBalance] = useState(0);
-  const [loadingDebits, setLoadingDebits] = useState(false);
+  const [systemParams, setSystemParams] = useState({ LATE_PAYMENT_CUTOFF_DAY: '10', LATE_PAYMENT_SURCHARGE_PERCENTAGE: '10' });
 
-  // Modal de selección de deudas
   const [isDebitsModalOpen, setIsDebitsModalOpen] = useState(false);
   const [selectedModalDebitIds, setSelectedModalDebitIds] = useState([]);
 
-  // Ítems del recibo en construcción
-  const [receiptItems, setReceiptItems] = useState([]);
+  // Estado para Modal de Aprobación/Condonación de Mora
+  const [isMoraModalOpen, setIsMoraModalOpen] = useState(false);
+  const [moraEvaluationData, setMoraEvaluationData] = useState(null);
 
-  // Formulario ítem manual o de catálogo
+  const [isExtraConceptModalOpen, setIsExtraConceptModalOpen] = useState(false);
+  const [receiptItems, setReceiptItems] = useState([]);
   const [selectedPriceId, setSelectedPriceId] = useState('');
   const [customConcept, setCustomConcept] = useState('');
   const [customAmount, setCustomAmount] = useState('');
-
-  // Opciones de cobro
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [globalAdjustment, setGlobalAdjustment] = useState(0);
   const [adjustmentReason, setAdjustmentReason] = useState('');
   const [remarks, setRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => { loadInitialData(); }, []);
   useEffect(() => {
-    loadInitialData();
-  }, []);
-
-  useEffect(() => {
-    if (selectedUserId) {
-      loadUserPendingDebits(selectedUserId);
-    } else {
-      setPendingDebits([]);
-      setUserBalance(0);
-    }
+    if (selectedUserId) loadUserPendingDebits(selectedUserId);
+    else { setPendingDebits([]); setUserBalance(0); }
   }, [selectedUserId]);
 
   const loadInitialData = async () => {
     try {
-      const [uRes, pRes] = await Promise.all([
+      const [uRes, pRes, paramsRes] = await Promise.all([
         getUsers({ limit: 200 }).catch(() => ({ data: [] })),
         getPrices().catch(() => []),
+        getSystemParameters().catch(() => null),
       ]);
-
       const userList = Array.isArray(uRes?.data) ? uRes.data : Array.isArray(uRes) ? uRes : [];
       setUsers(userList);
       if (userList.length > 0) setSelectedUserId(String(userList[0].id));
-
-      const prices = Array.isArray(pRes?.data) ? pRes.data : Array.isArray(pRes) ? pRes : [];
-      setPriceList(prices);
-    } catch (err) {
-      console.error('Error al cargar datos de ventanilla:', err);
-    }
+      setPriceList(Array.isArray(pRes?.data) ? pRes.data : Array.isArray(pRes) ? pRes : []);
+      if (paramsRes) {
+        setSystemParams(paramsRes.data || paramsRes);
+      }
+    } catch {}
   };
 
   const loadUserPendingDebits = async (userId) => {
-    setLoadingDebits(true);
     try {
       const res = await getAccountStatement(userId);
       const data = res?.data || res || { movements: [], balance: 0 };
-      const movements = data.movements || [];
-
-      // Filtrar cuotas impagas (status 'PENDING')
-      const debits = movements.filter((m) => m.type === 'DEBIT' && m.status === 'PENDING');
-      setPendingDebits(debits);
+      setPendingDebits((data.movements || []).filter((m) => m.type === 'DEBIT' && m.status === 'PENDING'));
       setUserBalance(data.balance || 0);
       setSelectedModalDebitIds([]);
-    } catch (err) {
-      console.error('Error al consultar deudas:', err);
-    } finally {
-      setLoadingDebits(false);
-    }
+    } catch {}
   };
 
-  // Manejo de Modal
-  const handleOpenModal = () => {
-    // Pre-seleccionar en el modal las cuotas que no hayan sido agregadas aún
-    const available = pendingDebits
-      .filter((d) => !receiptItems.some((item) => item.accountMovementId === d.id))
-      .map((d) => d.id);
+  const handleOpenDebitsModal = () => {
+    const available = pendingDebits.filter((d) => !receiptItems.some((item) => item.accountMovementId === d.id)).map((d) => d.id);
     setSelectedModalDebitIds(available);
     setIsDebitsModalOpen(true);
   };
 
-  const handleToggleModalDebit = (id) => {
-    setSelectedModalDebitIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
+  const handleToggleModalDebit = (id) => setSelectedModalDebitIds((prev) => prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]);
   const handleSelectAllModalDebits = () => {
-    if (selectedModalDebitIds.length === pendingDebits.length) {
-      setSelectedModalDebitIds([]);
-    } else {
-      setSelectedModalDebitIds(pendingDebits.map((d) => d.id));
-    }
+    if (selectedModalDebitIds.length === pendingDebits.length) setSelectedModalDebitIds([]);
+    else setSelectedModalDebitIds(pendingDebits.map((d) => d.id));
   };
 
+  // Procesa la selección de cuotas evaluando si existe mora
   const handleConfirmModalSelection = () => {
-    const selectedDebits = pendingDebits.filter((d) => selectedModalDebitIds.includes(d.id));
+    const selected = pendingDebits.filter((d) => selectedModalDebitIds.includes(d.id));
+    const newItems = selected.filter((debit) => !receiptItems.some((item) => item.accountMovementId === debit.id)).map((debit) => ({
+      id: `debit-${debit.id}`,
+      accountMovementId: debit.id,
+      concept: debit.concept,
+      baseAmount: Number(debit.amount),
+      finalAmount: Number(debit.amount),
+      isFromAccount: true,
+    }));
 
-    // Filtrar los que no estén ya en el recibo
-    const newItems = selectedDebits
-      .filter((debit) => !receiptItems.some((item) => item.accountMovementId === debit.id))
-      .map((debit) => ({
-        id: `debit-${debit.id}`,
-        accountMovementId: debit.id,
-        concept: debit.concept,
-        baseAmount: Number(debit.amount),
-        finalAmount: Number(debit.amount),
-        isFromAccount: true,
-      }));
+    // Evaluación de Mora según fecha actual y cutoff
+    const cutoffDay = Number(systemParams.LATE_PAYMENT_CUTOFF_DAY || 10);
+    const surchargePct = Number(systemParams.LATE_PAYMENT_SURCHARGE_PERCENTAGE || 10);
+    const todayDay = new Date().getDate();
+
+    if (todayDay > cutoffDay) {
+      const totalDebitsAmount = newItems.reduce((acc, i) => acc + i.finalAmount, 0);
+      const calculatedSurcharge = (totalDebitsAmount * surchargePct) / 100;
+
+      if (calculatedSurcharge > 0) {
+        setMoraEvaluationData({
+          itemsToAdd: newItems,
+          surchargeAmount: calculatedSurcharge,
+          cutoffDay,
+          surchargePct,
+          totalDebitsAmount,
+        });
+        setIsDebitsModalOpen(false);
+        setIsMoraModalOpen(true);
+        return;
+      }
+    }
 
     setReceiptItems((prev) => [...prev, ...newItems]);
     setIsDebitsModalOpen(false);
   };
 
-  // Agregar Ítem Catálogo / Libre
-  const handleAddCatalogItem = () => {
+  // Acepta el recargo por mora
+  const handleApplyMora = () => {
+    if (!moraEvaluationData) return;
+    setReceiptItems((prev) => [...prev, ...moraEvaluationData.itemsToAdd]);
+    setGlobalAdjustment(moraEvaluationData.surchargeAmount);
+    setAdjustmentReason(`Recargo por pago fuera de término (${moraEvaluationData.surchargePct}%)`);
+    setIsMoraModalOpen(false);
+    setMoraEvaluationData(null);
+  };
+
+  // Condonar recargo por mora
+  const handleWaiveMora = () => {
+    if (!moraEvaluationData) return;
+    setReceiptItems((prev) => [...prev, ...moraEvaluationData.itemsToAdd]);
+    setIsMoraModalOpen(false);
+    setMoraEvaluationData(null);
+  };
+
+  const handleAddExtraItemSubmit = (e) => {
+    e.preventDefault();
     if (selectedPriceId) {
       const priceObj = priceList.find((p) => String(p.id) === String(selectedPriceId));
       if (!priceObj) return;
-
-      const courseName = priceObj.course ? ` - ${priceObj.course.name}` : '';
-      const conceptStr = `${priceObj.itemType}${courseName}`;
-
-      setReceiptItems((prev) => [
-        ...prev,
-        {
-          id: `cat-${Date.now()}`,
-          concept: conceptStr,
-          baseAmount: Number(priceObj.amount),
-          finalAmount: Number(priceObj.amount),
-          isFromAccount: false,
-        },
-      ]);
+      const conceptStr = `${priceObj.itemType}${priceObj.course ? ` - ${priceObj.course.name}` : ''}`;
+      setReceiptItems((prev) => [...prev, { id: `cat-${Date.now()}`, concept: conceptStr, baseAmount: Number(priceObj.amount), finalAmount: Number(priceObj.amount), isFromAccount: false }]);
       setSelectedPriceId('');
-    } else if (customConcept && customAmount) {
-      setReceiptItems((prev) => [
-        ...prev,
-        {
-          id: `custom-${Date.now()}`,
-          concept: customConcept,
-          baseAmount: Number(customAmount),
-          finalAmount: Number(customAmount),
-          isFromAccount: false,
-        },
-      ]);
+      setIsExtraConceptModalOpen(false);
+    } else if (customConcept && customAmount && Number(customAmount) > 0) {
+      setReceiptItems((prev) => [...prev, { id: `custom-${Date.now()}`, concept: customConcept, baseAmount: Number(customAmount), finalAmount: Number(customAmount), isFromAccount: false }]);
       setCustomConcept('');
       setCustomAmount('');
-    } else {
-      alert('Seleccioná un arancel o completá concepto y monto.');
-    }
+      setIsExtraConceptModalOpen(false);
+    } else alert('Seleccioná arancel o concepto y monto');
   };
 
-  const handleRemoveItem = (id) => {
-    setReceiptItems((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const subtotal = useMemo(() => {
-    return receiptItems.reduce((acc, item) => acc + Number(item.finalAmount || 0), 0);
-  }, [receiptItems]);
-
+  const handleRemoveItem = (id) => setReceiptItems((prev) => prev.filter((item) => item.id !== id));
+  const subtotal = useMemo(() => receiptItems.reduce((acc, item) => acc + Number(item.finalAmount || 0), 0), [receiptItems]);
   const totalToPay = subtotal + Number(globalAdjustment || 0);
 
   const handleSubmitReceipt = async (e) => {
     e.preventDefault();
-    if (receiptItems.length === 0) {
-      return alert('Agregá al menos un ítem o cuota al recibo.');
-    }
-    if (totalToPay <= 0) {
-      return alert('El monto total debe ser mayor a cero.');
-    }
-    if (Number(globalAdjustment) !== 0 && !adjustmentReason.trim()) {
-      return alert('Ingresá el motivo del ajuste aplicado para auditoría.');
-    }
+    if (receiptItems.length === 0) return alert('Agregá al menos un ítem');
+    if (totalToPay <= 0) return alert('Total debe ser > 0');
+    if (Number(globalAdjustment) !== 0 && !adjustmentReason.trim()) return alert('Motivo de ajuste requerido');
 
     setSubmitting(true);
     try {
-      const itemsPayload = receiptItems.map((item) => ({
-        accountMovementId: item.accountMovementId || null,
-        concept: item.concept,
-        baseAmount: item.baseAmount,
-        finalAmount: item.finalAmount,
-        isFromAccount: item.isFromAccount || false,
-      }));
-
       await issueReceipt({
         userId: Number(selectedUserId),
         paymentMethod,
-        items: itemsPayload,
+        items: receiptItems.map((item) => ({
+          accountMovementId: item.accountMovementId || null,
+          concept: item.concept,
+          baseAmount: item.baseAmount,
+          finalAmount: item.finalAmount,
+          isFromAccount: item.isFromAccount || false,
+        })),
         globalAdjustment: Number(globalAdjustment),
         adjustmentReason: Number(globalAdjustment) !== 0 ? adjustmentReason : null,
         remarks,
       });
-
-      alert('🧾 ¡Recibo emitido e impactado en Cta Cte y Caja!');
+      alert('🧾 ¡Recibo emitido exitosamente!');
       setReceiptItems([]);
       setRemarks('');
       setGlobalAdjustment(0);
       setAdjustmentReason('');
-
       loadUserPendingDebits(selectedUserId);
       if (onSuccess) onSuccess();
-    } catch (err) {
-      console.error(err);
-      alert('Error al emitir el recibo.');
+    } catch {
+      alert('Error al emitir el recibo');
     } finally {
       setSubmitting(false);
     }
@@ -232,294 +202,177 @@ export default function ReceiptFormBlock({ onSuccess }) {
   const selectedUserObj = users.find((u) => String(u.id) === String(selectedUserId));
 
   return (
-    <div className="finance-card space-y-5 max-w-5xl mx-auto">
-      {/* 1. SELECCIÓN DE CLIENTE Y BOTÓN A MODAL DE CUOTAS */}
-      <div className="form-section-card">
-        <h4 className="form-section-header">👤 Cliente / Alumno</h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: '1100px' }}>
+      <FormSection title="Cliente / Alumno" icon="👤">
+        <TwoCol>
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Buscar Alumno por Nombre o DNI</label>
-            <select
-              value={selectedUserId}
-              onChange={(e) => setSelectedUserId(e.target.value)}
-              className="filter-select w-full font-bold text-sm"
-            >
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.lastName}, {u.firstName} (DNI: {u.dni || 'S/D'})
-                </option>
-              ))}
+            <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Buscar Alumno por Nombre o DNI</label>
+            <select value={selectedUserId} onChange={(e) => setSelectedUserId(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}>
+              <option value="">-- Seleccione --</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.lastName}, {u.firstName} (DNI: {u.dni || 'S/D'})</option>)}
             </select>
           </div>
-
-          <div className="flex justify-between items-center bg-slate-50 p-2.5 rounded border">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 14px' }}>
             <div>
-              <span className="text-[11px] text-slate-500 block">Saldo Deudor Cta Cte:</span>
-              <span className={`font-mono font-bold text-sm ${userBalance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                {formatCurrency(userBalance)}
-              </span>
+              <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Saldo Deudor Cta Cte</span>
+              <div style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '16px', color: userBalance > 0 ? '#e11d48' : '#059669' }}>{formatCurrency(userBalance)}</div>
             </div>
-
-            <Button
-              type="button"
-              variant={pendingDebits.length > 0 ? 'primary' : 'secondary'}
-              onClick={handleOpenModal}
-              disabled={pendingDebits.length === 0}
-              className="text-xs"
-            >
-              📋 Cuotas Impagas ({pendingDebits.length})
-            </Button>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <Button type="button" variant={pendingDebits.length > 0 ? 'primary' : 'outline'} onClick={handleOpenDebitsModal} disabled={pendingDebits.length === 0}>📋 Cuotas ({pendingDebits.length})</Button>
+              <Button type="button" variant="outline" onClick={() => setIsExtraConceptModalOpen(true)}>🏷 Arancel Extra</Button>
+            </div>
           </div>
-        </div>
-      </div>
+        </TwoCol>
+      </FormSection>
 
-      {/* 2. TABLA DE ÍTEMS DEL BORRADOR DE RECIBO */}
-      <div className="space-y-2">
-        <div className="flex justify-between items-center">
-          <h4 className="font-bold text-slate-800 text-xs">Ítems Incluidos en este Recibo</h4>
-          <span className="text-xs text-slate-500 font-bold">{receiptItems.length} concepto(s)</span>
-        </div>
-
-        <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-slate-900 text-sky-400 font-semibold">
-            <tr>
-              <th className="p-2.5">Origen</th>
-              <th className="p-2.5">Concepto</th>
-              <th className="p-2.5 text-right">Monto ($)</th>
-              <th className="p-2.5 text-center">Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-            {receiptItems.length > 0 ? (
-              receiptItems.map((item) => (
-                <tr key={item.id} className="border-b hover:bg-slate-50">
-                  <td className="p-2.5">
-                    {item.isFromAccount ? (
-                      <Badge variant="warning">🔗 Cuota Cta Cte</Badge>
-                    ) : (
-                      <Badge variant="info">Ventanilla Directa</Badge>
-                    )}
-                  </td>
-                  <td className="p-2.5 font-bold text-slate-800">{item.concept}</td>
-                  <td className="p-2.5 text-right font-mono font-bold text-emerald-700 text-sm">
-                    {formatCurrency(item.finalAmount)}
-                  </td>
-                  <td className="p-2.5 text-center">
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveItem(item.id)}
-                      className="text-rose-600 hover:text-rose-800 font-bold px-2 py-1 rounded border border-rose-200 bg-rose-50"
-                    >
-                      🗑️ Quitar
-                    </button>
-                  </td>
-                </tr>
-              ))
-            ) : (
+      <FormSection title={`Ítems en Recibo (${receiptItems.length})`} icon="🧾">
+        <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+          <table style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse' }}>
+            <thead style={{ background: '#0f172a', color: '#38bdf8', fontSize: '11px', textTransform: 'uppercase' }}>
               <tr>
-                <td colSpan="4" className="p-4 text-center text-slate-400 italic">
-                  No hay ítems cargados. Hacé clic en "📋 Cuotas Impagas" o agregá un arancel libre abajo.
-                </td>
+                <th style={{ padding: '8px', textAlign: 'left' }}>Origen</th>
+                <th style={{ padding: '8px', textAlign: 'left' }}>Concepto</th>
+                <th style={{ padding: '8px', textAlign: 'right' }}>Monto</th>
+                <th style={{ padding: '8px', textAlign: 'right' }}>Acción</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* 3. AGREGAR OTROS ARANCELES DE LISTA O LIBRES */}
-      <div className="form-section-card space-y-3">
-        <h4 className="form-section-header">🏷️ Agregar Arancel Extra o Concepto Varios</h4>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 items-end">
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Lista de Precios</label>
-            <select
-              value={selectedPriceId}
-              onChange={(e) => {
-                setSelectedPriceId(e.target.value);
-                setCustomConcept('');
-                setCustomAmount('');
-              }}
-              className="filter-select w-full text-xs"
-            >
-              <option value="">-- Seleccionar Arancel --</option>
-              {priceList.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.itemType} {p.course ? `(${p.course.name})` : ''} - ${p.amount}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Concepto Personalizado</label>
-            <input
-              type="text"
-              placeholder="Ej: Material impreso / Libro"
-              value={customConcept}
-              onChange={(e) => {
-                setCustomConcept(e.target.value);
-                setSelectedPriceId('');
-              }}
-              className="filter-input w-full text-xs"
-            />
-          </div>
-
-          <div className="flex gap-2 items-end">
-            <div className="flex-1">
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">Monto ($)</label>
-              <input
-                type="number"
-                placeholder="0.00"
-                value={customAmount}
-                onChange={(e) => setCustomAmount(e.target.value)}
-                className="filter-input w-full text-xs font-mono font-bold"
-              />
-            </div>
-            <Button type="button" variant="secondary" onClick={handleAddCatalogItem}>
-              + Agregar Ítem
-            </Button>
-          </div>
+            </thead>
+            <tbody>
+              {receiptItems.length > 0 ? (
+                receiptItems.map((item) => (
+                  <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '8px' }}>{item.isFromAccount ? <Badge variant="warning" showDot>🔗 Cta Cte</Badge> : <Badge variant="info" showDot>Directa</Badge>}</td>
+                    <td style={{ padding: '8px', fontWeight: 600 }}>{item.concept}</td>
+                    <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: '#059669' }}>{formatCurrency(item.finalAmount)}</td>
+                    <td style={{ padding: '8px', textAlign: 'right' }}><Button type="button" size="sm" variant="danger" onClick={() => handleRemoveItem(item.id)}>🗑 Quitar</Button></td>
+                  </tr>
+                ))
+              ) : (
+                <tr><td colSpan={4} style={{ padding: '16px', textAlign: 'center', color: '#94a3b8', fontStyle: 'italic' }}>No hay ítems. Usá Cuotas Impagas o Arancel Extra.</td></tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
+      </FormSection>
 
-      {/* 4. RESUMEN DE COBRO Y EMISIÓN */}
-      <form onSubmit={handleSubmitReceipt} className="bg-slate-50 p-4 rounded-lg border space-y-4 text-xs">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Medio de Pago</label>
-            <select
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-              className="filter-select w-full font-bold"
-            >
-              <option value="CASH">💵 Efectivo</option>
-              <option value="TRANSFER">🏦 Transferencia Bancaria</option>
-              <option value="DEBIT_CARD">💳 Tarjeta de Débito</option>
-              <option value="CREDIT_CARD">💳 Tarjeta de Crédito</option>
-            </select>
-          </div>
-
-          <Input
-            label="Ajuste / Bonificación Global ($)"
-            type="number"
-            step="0.01"
-            placeholder="Ej: -200.00"
-            value={globalAdjustment}
-            onChange={(e) => setGlobalAdjustment(e.target.value)}
-          />
-
-          {Number(globalAdjustment) !== 0 && (
+      <form onSubmit={handleSubmitReceipt} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <FormSection title="Medios de Pago y Emisión" icon="💳">
+          <TwoCol>
             <div>
-              <label className="block font-bold text-amber-900 mb-1">Motivo del Ajuste (Auditoría)</label>
-              <input
-                type="text"
-                placeholder="Ej: Beca o bonificación"
-                value={adjustmentReason}
-                onChange={(e) => setAdjustmentReason(e.target.value)}
-                className="filter-input w-full"
-                required
-              />
+              <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Medio de Pago</label>
+              <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}>
+                <option value="CASH">💵 Efectivo</option>
+                <option value="TRANSFER">🏦 Transferencia</option>
+                <option value="DEBIT_CARD">💳 Débito</option>
+                <option value="CREDIT_CARD">💳 Crédito</option>
+              </select>
             </div>
-          )}
-        </div>
-
-        <Input
-          label="Observaciones (Figuran en el comprobante emitido)"
-          placeholder="Ej: Comprobante de transferencia N° 48392"
-          value={remarks}
-          onChange={(e) => setRemarks(e.target.value)}
-        />
-
-        <div className="p-3 bg-slate-900 text-white rounded-lg flex justify-between items-center">
-          <div>
-            <span className="text-xs text-slate-300 block">Subtotal Ítems: {formatCurrency(subtotal)}</span>
-            <span className="text-sm font-bold text-sky-400">TOTAL A COBRAR EN CAJA:</span>
+            <Input label="Ajuste / Recargo / Bonificación ($)" type="number" step="0.01" placeholder="Ej: 200.00 o -200.00" value={globalAdjustment} onChange={(e) => setGlobalAdjustment(e.target.value)} />
+          </TwoCol>
+          <div style={{ height: '8px' }} />
+          <TwoCol>
+            {Number(globalAdjustment) !== 0 && <Input label="Motivo Ajuste (Auditoría)" placeholder="Ej: Recargo por mora / Beca" value={adjustmentReason} onChange={(e) => setAdjustmentReason(e.target.value)} required />}
+            <Input label="Observaciones (en comprobante)" placeholder="Ej: Transferencia Nº 48392" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+          </TwoCol>
+          <div style={{ marginTop: '12px', background: '#0f172a', color: '#fff', padding: '14px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <span style={{ fontSize: '11px', color: '#94a3b8', fontFamily: 'monospace' }}>Subtotal Ítems: {formatCurrency(subtotal)}</span>
+              <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#38bdf8' }}>TOTAL A COBRAR EN CAJA:</div>
+            </div>
+            <span style={{ fontSize: '24px', fontFamily: 'monospace', fontWeight: 900, color: '#34d399' }}>{formatCurrency(totalToPay)}</span>
           </div>
-          <span className="text-2xl font-mono font-bold text-emerald-400">
-            {formatCurrency(totalToPay)}
-          </span>
-        </div>
-
-        <div className="flex justify-end pt-2">
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={submitting || receiptItems.length === 0}
-            className="text-sm py-2.5 px-6 font-bold"
-          >
-            {submitting ? 'Procesando...' : '🧾 Confirmar y Emitir Recibo'}
-          </Button>
+        </FormSection>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+          <Button type="submit" variant="primary" isLoading={submitting} disabled={receiptItems.length === 0}>🧾 Confirmar y Emitir Recibo</Button>
         </div>
       </form>
 
-      {/* MODAL: SELECCIÓN DE CUOTAS IMPAGAS */}
-      <Modal
-        isOpen={isDebitsModalOpen}
-        onClose={() => setIsDebitsModalOpen(false)}
-        title={`Cuotas y Cargos Pendientes — ${selectedUserObj ? `${selectedUserObj.lastName}, ${selectedUserObj.firstName}` : 'Alumno'}`}
-      >
-        <div className="space-y-4 text-xs">
-          <div className="flex justify-between items-center bg-amber-50 p-2.5 rounded border border-amber-200">
-            <span className="font-bold text-amber-900">
-              {pendingDebits.length} cuota(s) pendiente(s) registradas
-            </span>
-            <button
-              type="button"
-              onClick={handleSelectAllModalDebits}
-              className="text-sky-700 underline font-bold"
-            >
+      {/* Modal Selección de Cuotas */}
+      <Modal isOpen={isDebitsModalOpen} onClose={() => setIsDebitsModalOpen(false)} title={`Cuotas Pendientes — ${selectedUserObj ? `${selectedUserObj.lastName}, ${selectedUserObj.firstName}` : 'Alumno'}`} size="lg">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '12px' }}>
+          <OneLine>
+            <span style={{ fontSize: '11px', fontWeight: 700 }}>{pendingDebits.length} cuota(s) pendiente(s)</span>
+            <button type="button" onClick={handleSelectAllModalDebits} style={{ marginLeft: 'auto', color: '#0284c7', fontWeight: 700, textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>
               {selectedModalDebitIds.length === pendingDebits.length ? 'Desmarcar Todas' : 'Seleccionar Todas'}
             </button>
-          </div>
-
-          <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+          </OneLine>
+          <div style={{ maxHeight: '300px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {pendingDebits.map((d) => {
-              const isChecked = selectedModalDebitIds.includes(d.id);
+              const checked = selectedModalDebitIds.includes(d.id);
               return (
-                <label
-                  key={d.id}
-                  className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-all ${
-                    isChecked ? 'bg-sky-50 border-sky-400' : 'bg-white border-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => handleToggleModalDebit(d.id)}
-                      className="w-4 h-4 cursor-pointer"
-                    />
+                <label key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', borderRadius: '10px', border: checked ? '1px solid #38bdf8' : '1px solid #e2e8f0', background: checked ? '#f0f9ff' : '#fff', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <input type="checkbox" checked={checked} onChange={() => handleToggleModalDebit(d.id)} />
                     <div>
-                      <strong className="block text-slate-900">{d.concept}</strong>
-                      <span className="text-[11px] text-slate-500">Fecha: {formatDate(d.createdAt)}</span>
+                      <strong>{d.concept}</strong>
+                      <div style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace' }}>{formatDate(d.createdAt)}</div>
                     </div>
                   </div>
-                  <span className="font-mono font-bold text-emerald-700 text-sm">
-                    {formatCurrency(d.amount)}
-                  </span>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#059669' }}>{formatCurrency(d.amount)}</span>
                 </label>
               );
             })}
           </div>
-
-          <div className="flex justify-between items-center pt-3 border-t">
-            <span className="font-bold text-slate-700">
-              Seleccionadas: {selectedModalDebitIds.length} cuota(s)
-            </span>
-            <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => setIsDebitsModalOpen(false)}>
-                Cancelar
-              </Button>
-              <Button
-                variant="primary"
-                onClick={handleConfirmModalSelection}
-                disabled={selectedModalDebitIds.length === 0}
-              >
-                ➕ Agregar Seleccionadas al Recibo
-              </Button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+            <span style={{ fontWeight: 700 }}>Seleccionadas: {selectedModalDebitIds.length}</span>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <Button variant="outline" onClick={() => setIsDebitsModalOpen(false)}>Cancelar</Button>
+              <Button variant="primary" onClick={handleConfirmModalSelection} disabled={selectedModalDebitIds.length === 0}>➕ Agregar al Recibo</Button>
             </div>
           </div>
         </div>
+      </Modal>
+
+      {/* Modal de Aprobación/Condonación de Recargo por Mora */}
+      {moraEvaluationData && (
+        <Modal isOpen={isMoraModalOpen} onClose={handleWaiveMora} title="⚠️ Detección de Pago Fuera de Término" size="md">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '12px' }}>
+            <div style={{ background: '#fff7ed', border: '1px solid #fdba74', padding: '12px', borderRadius: '8px' }}>
+              <strong style={{ color: '#c2410c', display: 'block', marginBottom: '4px' }}>Pago Fuera de Término Registrado</strong>
+              <p style={{ margin: 0, color: '#9a3412', lineHeight: 1.4 }}>
+                La fecha límite de pago puntual es el día <strong>{moraEvaluationData.cutoffDay}</strong> de cada mes.
+                El recargo institucional configurado es del <strong>{moraEvaluationData.surchargePct}%</strong>.
+              </p>
+            </div>
+
+            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <span>Monto Base Cuotas:</span>
+                <strong style={{ fontFamily: 'monospace' }}>{formatCurrency(moraEvaluationData.totalDebitsAmount)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#ea580c', fontWeight: 800 }}>
+                <span>Recargo por Mora Sugerido ({moraEvaluationData.surchargePct}%):</span>
+                <strong style={{ fontFamily: 'monospace' }}>+{formatCurrency(moraEvaluationData.surchargeAmount)}</strong>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+              <Button variant="outline" onClick={handleWaiveMora}>🛡 Condonar Recargo</Button>
+              <Button variant="primary" onClick={handleApplyMora}>⚡ Aplicar Recargo (+{formatCurrency(moraEvaluationData.surchargeAmount)})</Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Modal Arancel Extra */}
+      <Modal isOpen={isExtraConceptModalOpen} onClose={() => setIsExtraConceptModalOpen(false)} title="🏷 Agregar Arancel Extra">
+        <form onSubmit={handleAddExtraItemSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '12px' }}>
+          <div>
+            <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Lista Precios Vigente</label>
+            <select value={selectedPriceId} onChange={(e) => { setSelectedPriceId(e.target.value); setCustomConcept(''); setCustomAmount(''); }} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <option value="">-- Seleccionar --</option>
+              {priceList.map((p) => <option key={p.id} value={p.id}>{p.itemType} {p.course ? `(${p.course.name})` : ''} - {p.amount}</option>)}
+            </select>
+          </div>
+          <div style={{ textAlign: 'center', fontSize: '10px', color: '#94a3b8', fontWeight: 700 }}>O Concepto Personalizado</div>
+          <TwoCol>
+            <Input label="Concepto Libre" placeholder="Ej: Libro / Certificado" value={customConcept} onChange={(e) => { setCustomConcept(e.target.value); setSelectedPriceId(''); }} />
+            <Input label="Monto ($)" type="number" step="0.01" placeholder="0.00" value={customAmount} onChange={(e) => { setCustomAmount(e.target.value); setSelectedPriceId(''); }} />
+          </TwoCol>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+            <Button type="button" variant="outline" onClick={() => setIsExtraConceptModalOpen(false)}>Cancelar</Button>
+            <Button type="submit" variant="primary">➕ Agregar al Recibo</Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

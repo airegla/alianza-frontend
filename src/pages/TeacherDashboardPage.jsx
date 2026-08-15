@@ -1,950 +1,130 @@
+/**
+ * Nombre: TeacherDashboardPage.jsx
+ * Ruta relativa: frontend/src/pages/TeacherDashboardPage.jsx
+ * Descripción: Panel docente con tabs en una fila y filtros en 2 columnas nuevo estilo.
+ */
+
 import React, { useState, useEffect, useMemo } from 'react';
-import '../styles/TeacherDashboard.css';
 import { useAuth } from '../hooks/useAuth';
-import {
-  getTeacherProfile,
-  updateTeacherProfile,
-  getAttendanceSheet,
-  saveAttendanceSheet,
-  getAttendanceHistory,
-  getWorkedHoursDetail,
-  getMyPayrolls,
-  createSubstitution,
-} from '../api/teacherApi';
+import { getTeacherProfile, updateTeacherProfile, getAttendanceSheet, saveAttendanceSheet, getAttendanceHistory, getWorkedHoursDetail, getMyPayrolls, createSubstitution } from '../api/teacherApi';
 import { getCommissions } from '../api/academicApi';
 import { getUsers } from '../api/userApi';
-
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
+import { Input } from '../ui/Input';
+import { TwoCol, ThreeCol, OneLine, FormSection } from '../ui/FormLayout';
 import SubstitutionModal from '../blocks/SubstitutionModal';
 import AttendanceModal from '../blocks/AttendanceModal';
 import PayrollDetailModal from '../blocks/PayrollDetailModal';
 import WorkHoursSummaryModal from '../blocks/WorkHoursSummaryModal';
+import { formatCurrency } from '../utils/formatters';
 
-const DAYS_MAP = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 7: 'Domingo' };
-const MONTHS_LIST = [
-  { id: 1, name: 'Enero' }, { id: 2, name: 'Febrero' }, { id: 3, name: 'Marzo' },
-  { id: 4, name: 'Abril' }, { id: 5, name: 'Mayo' }, { id: 6, name: 'Junio' },
-  { id: 7, name: 'Julio' }, { id: 8, name: 'Agosto' }, { id: 9, name: 'Septiembre' },
-  { id: 10, name: 'Octubre' }, { id: 11, name: 'Noviembre' }, { id: 12, name: 'Diciembre' }
-];
+const DAYS_MAP = { 1:'Lunes',2:'Martes',3:'Miércoles',4:'Jueves',5:'Viernes',6:'Sábado',7:'Domingo' };
+const MONTHS_LIST = [{id:1,name:'Enero'},{id:2,name:'Febrero'},{id:3,name:'Marzo'},{id:4,name:'Abril'},{id:5,name:'Mayo'},{id:6,name:'Junio'},{id:7,name:'Julio'},{id:8,name:'Agosto'},{id:9,name:'Septiembre'},{id:10,name:'Octubre'},{id:11,name:'Noviembre'},{id:12,name:'Diciembre'}];
 
 export default function TeacherDashboardPage() {
-  const { user } = useAuth();
-  const isAdmin = user?.roles?.includes('ADMIN');
+  const { user } = useAuth(); const isAdmin=user?.roles?.includes('ADMIN');
+  const [activeTab, setActiveTab]=useState('schedule');
+  const [commissions, setCommissions]=useState([]); const [teachers, setTeachers]=useState([]); const [loading, setLoading]=useState(false);
+  const [profileForm, setProfileForm]=useState({ firstName:'', lastName:'', dni:'', phone:'', email:'', password:'' }); const [profileMsg, setProfileMsg]=useState('');
+  const [selectedCommissionId, setSelectedCommissionId]=useState(''); const [attendanceDate, setAttendanceDate]=useState(new Date().toISOString().split('T')[0]); const [attendanceStudents, setAttendanceStudents]=useState([]); const [attendanceHistory, setAttendanceHistory]=useState([]); const [attendanceSubTab, setAttendanceSubTab]=useState('sheet'); const [savingAttendance, setSavingAttendance]=useState(false); const [attendanceSaveMsg, setAttendanceSaveMsg]=useState(null);
+  const [sheetSearchTerm, setSheetSearchTerm]=useState(''); const [sheetPage, setSheetPage]=useState(1); const sheetItemsPerPage=8;
+  const [historySearchTerm, setHistorySearchTerm]=useState(''); const [historyStartDate, setHistoryStartDate]=useState(''); const [historyEndDate, setHistoryEndDate]=useState(''); const [historyPage, setHistoryPage]=useState(1); const historyItemsPerPage=8;
+  const [attModalState, setAttModalState]=useState({ isOpen:false, mode:'VIEW', date:'', students:[] });
+  const [selectedTeacherId, setSelectedTeacherId]=useState(''); const [selectedMonth, setSelectedMonth]=useState(new Date().getMonth()+1); const [selectedYear, setSelectedYear]=useState(new Date().getFullYear()); const [cutoffFilter, setCutoffFilter]=useState(''); const [workedHours, setWorkedHours]=useState(null); const [isSummaryModalOpen, setIsSummaryModalOpen]=useState(false);
+  const [payrolls, setPayrolls]=useState([]); const [selectedPayroll, setSelectedPayroll]=useState(null); const [isSubModalOpen, setIsSubModalOpen]=useState(false);
 
-  const [activeTab, setActiveTab] = useState('schedule');
-
-  // Datos Base
-  const [commissions, setCommissions] = useState([]);
-  const [teachers, setTeachers] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  // Ficha Docente
-  const [profileForm, setProfileForm] = useState({
-    firstName: '', lastName: '', dni: '', phone: '', email: '', password: ''
-  });
-  const [profileMsg, setProfileMsg] = useState('');
-
-  // Asistencia Base
-  const [selectedCommissionId, setSelectedCommissionId] = useState('');
-  const [attendanceDate, setAttendanceDate] = useState(new Date().toISOString().split('T')[0]);
-  const [attendanceStudents, setAttendanceStudents] = useState([]);
-  const [attendanceHistory, setAttendanceHistory] = useState([]);
-  const [attendanceSubTab, setAttendanceSubTab] = useState('sheet'); // 'sheet' | 'history'
-  const [savingAttendance, setSavingAttendance] = useState(false);
-  const [attendanceSaveMsg, setAttendanceSaveMsg] = useState(null);
-
-  // Buscador y Paginador para Sub-pestaña "Planilla del Día"
-  const [sheetSearchTerm, setSheetSearchTerm] = useState('');
-  const [sheetPage, setSheetPage] = useState(1);
-  const sheetItemsPerPage = 8;
-
-  // Buscador, Corte por Fechas y Paginador para Sub-pestaña "Historial de Fechas"
-  const [historySearchTerm, setHistorySearchTerm] = useState('');
-  const [historyStartDate, setHistoryStartDate] = useState('');
-  const [historyEndDate, setHistoryEndDate] = useState('');
-  const [historyPage, setHistoryPage] = useState(1);
-  const historyItemsPerPage = 8;
-
-  // Modal Asistencia
-  const [attModalState, setAttModalState] = useState({ isOpen: false, mode: 'VIEW', date: '', students: [] });
-
-  // Horas Trabajadas
-  const [selectedTeacherId, setSelectedTeacherId] = useState('');
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [cutoffFilter, setCutoffFilter] = useState('');
-  const [workedHours, setWorkedHours] = useState(null);
-  const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
-
-  // Liquidaciones
-  const [payrolls, setPayrolls] = useState([]);
-  const [selectedPayroll, setSelectedPayroll] = useState(null);
-
-  // Modal Suplencias
-  const [isSubModalOpen, setIsSubModalOpen] = useState(false);
-
-  useEffect(() => {
-    fetchInitialData();
-  }, [user?.id]);
-
+  useEffect(()=>{ fetchInitialData(); }, [user?.id]);
   const fetchInitialData = async () => {
     setLoading(true);
-    try {
-      const [commsRes, profRes, teachersRes] = await Promise.all([
-        getCommissions().catch(() => []),
-        getTeacherProfile().catch(() => null),
-        getUsers({ role: 'PROFESOR', limit: 100 }).catch(() => ({ data: [] })),
-      ]);
-
-      const commsList = Array.isArray(commsRes) ? commsRes : commsRes?.data || [];
-      setCommissions(commsList);
-      if (commsList.length > 0) setSelectedCommissionId(String(commsList[0].id));
-
-      if (profRes) {
-        setProfileForm({
-          firstName: profRes.firstName || '',
-          lastName: profRes.lastName || '',
-          dni: profRes.dni || '',
-          phone: profRes.phone || '',
-          email: profRes.email || '',
-          password: '',
-        });
-      }
-
-      const teacherList = teachersRes?.data || [];
-      setTeachers(teacherList);
-
-      if (isAdmin && teacherList.length > 0) {
-        setSelectedTeacherId(String(teacherList[0].id));
-      } else if (user?.id) {
-        setSelectedTeacherId(String(user.id));
-      }
-    } catch (err) {
-      console.error('Error al cargar datos del docente:', err);
-    } finally {
-      setLoading(false);
-    }
+    try{
+      const [commsRes, profRes, teachersRes]=await Promise.all([getCommissions().catch(()=>[]), getTeacherProfile().catch(()=>null), getUsers({ role:'PROFESOR', limit:100 }).catch(()=>({data:[]}))]);
+      const commsList=Array.isArray(commsRes)? commsRes : commsRes?.data||[]; setCommissions(commsList); if(commsList.length>0) setSelectedCommissionId(String(commsList[0].id));
+      if(profRes) setProfileForm({ firstName:profRes.firstName||'', lastName:profRes.lastName||'', dni:profRes.dni||'', phone:profRes.phone||'', email:profRes.email||'', password:'' });
+      const teacherList=teachersRes?.data||[]; setTeachers(teacherList); if(isAdmin && teacherList.length>0) setSelectedTeacherId(String(teacherList[0].id)); else if(user?.id) setSelectedTeacherId(String(user.id));
+    } finally{ setLoading(false); }
   };
 
-  // Cargar Asistencias
   const fetchAttendance = async () => {
-    if (!selectedCommissionId) return;
-    try {
-      const sheet = await getAttendanceSheet(selectedCommissionId, attendanceDate);
-      setAttendanceStudents(Array.isArray(sheet) ? sheet : []);
-
-      const history = await getAttendanceHistory(selectedCommissionId);
-      setAttendanceHistory(Array.isArray(history) ? history : []);
-    } catch (err) {
-      console.error('Error al cargar asistencia:', err);
-    }
+    if(!selectedCommissionId) return; try{ const sheet=await getAttendanceSheet(selectedCommissionId, attendanceDate); setAttendanceStudents(Array.isArray(sheet)? sheet:[]); const history=await getAttendanceHistory(selectedCommissionId); setAttendanceHistory(Array.isArray(history)? history:[]); } catch{}
   };
+  useEffect(()=>{ if(activeTab==='attendance' && selectedCommissionId) fetchAttendance(); }, [activeTab, selectedCommissionId, attendanceDate]);
+  useEffect(()=>{ const target=selectedTeacherId||user?.id; if(activeTab==='hours' && target) getWorkedHoursDetail(selectedMonth, selectedYear, target).then(setWorkedHours).catch(()=>{}); }, [activeTab, selectedMonth, selectedYear, selectedTeacherId, user?.id]);
+  useEffect(()=>{ if(activeTab==='payrolls'){ getMyPayrolls().then((res)=>{ const list=Array.isArray(res)? res : res?.data||[]; setPayrolls(list); }).catch(()=>{}); } }, [activeTab]);
 
-  useEffect(() => {
-    if (activeTab === 'attendance' && selectedCommissionId) {
-      fetchAttendance();
-    }
-  }, [activeTab, selectedCommissionId, attendanceDate]);
-
-  // Cargar Horas
-  useEffect(() => {
-    const targetTeacherId = selectedTeacherId || user?.id;
-    if (activeTab === 'hours' && targetTeacherId) {
-      getWorkedHoursDetail(selectedMonth, selectedYear, targetTeacherId)
-        .then(setWorkedHours)
-        .catch(console.error);
-    }
-  }, [activeTab, selectedMonth, selectedYear, selectedTeacherId, user?.id]);
-
-  // Cargar Liquidaciones
-  useEffect(() => {
-    if (activeTab === 'payrolls') {
-      getMyPayrolls()
-        .then((res) => {
-          const list = Array.isArray(res) ? res : res?.data || [];
-          setPayrolls(list);
-        })
-        .catch(console.error);
-    }
-  }, [activeTab]);
-
-  // 1. Filtrado y Paginación - Planilla del Día
-  const filteredSheetStudents = useMemo(() => {
-    if (!sheetSearchTerm.trim()) return attendanceStudents;
-    const term = sheetSearchTerm.toLowerCase();
-    return attendanceStudents.filter((item) => {
-      const fullName = `${item.student?.lastName || ''} ${item.student?.firstName || ''}`.toLowerCase();
-      const dni = (item.student?.dni || '').toLowerCase();
-      return fullName.includes(term) || dni.includes(term);
-    });
-  }, [attendanceStudents, sheetSearchTerm]);
-
-  const sheetTotalPages = Math.ceil(filteredSheetStudents.length / sheetItemsPerPage) || 1;
-  const paginatedSheetStudents = useMemo(() => {
-    const start = (sheetPage - 1) * sheetItemsPerPage;
-    return filteredSheetStudents.slice(start, start + sheetItemsPerPage);
-  }, [filteredSheetStudents, sheetPage, sheetItemsPerPage]);
-
-  // 2. Filtrado, Rango de Fechas y Paginación - Historial de Fechas
-  const filteredHistory = useMemo(() => {
-    return attendanceHistory.filter((row) => {
-      if (historyStartDate && row.date < historyStartDate) return false;
-      if (historyEndDate && row.date > historyEndDate) return false;
-      if (historySearchTerm.trim() && !row.date.toLowerCase().includes(historySearchTerm.toLowerCase())) return false;
-      return true;
-    });
-  }, [attendanceHistory, historySearchTerm, historyStartDate, historyEndDate]);
-
-  const historyTotalPages = Math.ceil(filteredHistory.length / historyItemsPerPage) || 1;
-  const paginatedHistory = useMemo(() => {
-    const start = (historyPage - 1) * historyItemsPerPage;
-    return filteredHistory.slice(start, start + historyItemsPerPage);
-  }, [filteredHistory, historyPage, historyItemsPerPage]);
+  const filteredSheetStudents=useMemo(()=>{ if(!sheetSearchTerm.trim()) return attendanceStudents; const term=sheetSearchTerm.toLowerCase(); return attendanceStudents.filter((item)=>{ const fullName=`${item.student?.lastName||''} ${item.student?.firstName||''}`.toLowerCase(); const dni=(item.student?.dni||'').toLowerCase(); return fullName.includes(term)||dni.includes(term); }); }, [attendanceStudents, sheetSearchTerm]);
+  const sheetTotalPages=Math.ceil(filteredSheetStudents.length/sheetItemsPerPage)||1; const paginatedSheetStudents=useMemo(()=>{ const start=(sheetPage-1)*sheetItemsPerPage; return filteredSheetStudents.slice(start, start+sheetItemsPerPage); }, [filteredSheetStudents, sheetPage]);
+  const filteredHistory=useMemo(()=> attendanceHistory.filter((row)=>{ if(historyStartDate && row.date<historyStartDate) return false; if(historyEndDate && row.date>historyEndDate) return false; if(historySearchTerm.trim() && !row.date.toLowerCase().includes(historySearchTerm.toLowerCase())) return false; return true; }), [attendanceHistory, historySearchTerm, historyStartDate, historyEndDate]);
+  const historyTotalPages=Math.ceil(filteredHistory.length/historyItemsPerPage)||1; const paginatedHistory=useMemo(()=>{ const start=(historyPage-1)*historyItemsPerPage; return filteredHistory.slice(start, start+historyItemsPerPage); }, [filteredHistory, historyPage]);
 
   const handleSaveAttendanceSheet = async () => {
-    if (!selectedCommissionId || !attendanceDate) return;
-    setSavingAttendance(true);
-    setAttendanceSaveMsg(null);
-
-    try {
-      await saveAttendanceSheet({
-        commissionId: selectedCommissionId,
-        date: attendanceDate,
-        records: attendanceStudents.map((s) => ({
-          studentId: s.student.id,
-          status: s.attendance.status,
-          notes: s.attendance.notes || '',
-        })),
-      });
-
-      setAttendanceSaveMsg(`✅ Asistencia guardada correctamente para la fecha ${attendanceDate}.`);
-      fetchAttendance();
-      setTimeout(() => setAttendanceSaveMsg(null), 4000);
-    } catch (err) {
-      alert('Error al guardar la planilla de asistencia.');
-    } finally {
-      setSavingAttendance(false);
-    }
+    if(!selectedCommissionId||!attendanceDate) return; setSavingAttendance(true); setAttendanceSaveMsg(null);
+    try{ await saveAttendanceSheet({ commissionId:selectedCommissionId, date:attendanceDate, records:attendanceStudents.map((s)=>({ studentId:s.student.id, status:s.attendance.status, notes:s.attendance.notes||'' })) }); setAttendanceSaveMsg(`✅ Asistencia guardada ${attendanceDate}`); fetchAttendance(); setTimeout(()=>setAttendanceSaveMsg(null),4000); } catch{ alert('Error guardar'); } finally{ setSavingAttendance(false); }
   };
-
-  const handleOpenHistoryModal = async (dateStr, mode = 'VIEW') => {
-    try {
-      const sheet = await getAttendanceSheet(selectedCommissionId, dateStr);
-      setAttModalState({
-        isOpen: true,
-        mode,
-        date: dateStr,
-        students: Array.isArray(sheet) ? sheet : [],
-      });
-    } catch (err) {
-      alert('Error al cargar el detalle de la fecha seleccionada.');
-    }
-  };
-
-  const handleSaveProfile = async (e) => {
-    e.preventDefault();
-    try {
-      await updateTeacherProfile(profileForm);
-      setProfileMsg('Ficha docente actualizada correctamente');
-      setTimeout(() => setProfileMsg(''), 3000);
-    } catch (err) {
-      setProfileMsg('Error al actualizar la ficha');
-    }
-  };
-
-  const renderStatusBadge = (status) => {
-    if (status === 'PAID') return <Badge variant="success">💵 PAGADA</Badge>;
-    if (status === 'APPROVED') return <Badge variant="info">✔️ APROBADA</Badge>;
-    return <Badge variant="warning">📝 BORRADOR</Badge>;
-  };
-
-  const selectedCommObj = commissions.find((c) => Number(c.id) === Number(selectedCommissionId));
+  const handleOpenHistoryModal = async (dateStr, mode='VIEW') => { try{ const sheet=await getAttendanceSheet(selectedCommissionId, dateStr); setAttModalState({ isOpen:true, mode, date:dateStr, students:Array.isArray(sheet)? sheet:[] }); } catch{ alert('Error detalle fecha'); } };
+  const handleSaveProfile = async (e) => { e.preventDefault(); try{ await updateTeacherProfile(profileForm); setProfileMsg('Ficha actualizada'); setTimeout(()=>setProfileMsg(''),3000); } catch{ setProfileMsg('Error actualizar'); } };
+  const renderStatusBadge = (status) => status==='PAID'? <Badge variant="success" showDot>PAGADA</Badge> : status==='APPROVED'? <Badge variant="info" showDot>APROBADA</Badge> : <Badge variant="warning" showDot>BORRADOR</Badge>;
+  const selectedCommObj=commissions.find((c)=> Number(c.id)===Number(selectedCommissionId));
 
   return (
-    <div className="teacher-dashboard container">
-      {/* Encabezado */}
-      <div className="page-header">
-        <div>
-          <h2>Panel del Docente</h2>
-          <p className="subtitle">Gestión académica de comisiones, toma de asistencias, reemplazos y consulta de haberes</p>
-        </div>
-        <Button variant="secondary" onClick={() => setIsSubModalOpen(true)}>
-          + Registrar Suplencia
-        </Button>
-      </div>
+    <div style={{ display:'flex', flexDirection:'column', gap:'16px' }}>
+      <OneLine><div><h2 style={{ margin:0, fontSize:'18px', fontWeight:800 }}>Panel del Docente</h2><p style={{ margin:0, fontSize:'12px', color:'#64748b' }}>Comisiones, asistencias, reemplazos y haberes</p></div><Button variant="outline" size="sm" onClick={()=>setIsSubModalOpen(true)} style={{ marginLeft:'auto' }}>➕ Registrar Suplencia</Button></OneLine>
 
-      {/* Solapas Principales */}
-      <div className="teacher-tabs-bar">
-        <button
-          className={`teacher-tab-btn ${activeTab === 'schedule' ? 'active' : ''}`}
-          onClick={() => setActiveTab('schedule')}
-        >
-          📅 Mis Horarios y Aulas
-        </button>
-        <button
-          className={`teacher-tab-btn ${activeTab === 'attendance' ? 'active' : ''}`}
-          onClick={() => setActiveTab('attendance')}
-        >
-          📋 Toma de Asistencia
-        </button>
-        <button
-          className={`teacher-tab-btn ${activeTab === 'hours' ? 'active' : ''}`}
-          onClick={() => setActiveTab('hours')}
-        >
-          ⏱ Días y Horas Trabajadas
-        </button>
-        <button
-          className={`teacher-tab-btn ${activeTab === 'payrolls' ? 'active' : ''}`}
-          onClick={() => setActiveTab('payrolls')}
-        >
-          💵 Mis Liquidaciones
-        </button>
-        <button
-          className={`teacher-tab-btn ${activeTab === 'profile' ? 'active' : ''}`}
-          onClick={() => setActiveTab('profile')}
-        >
-          👤 Mi Ficha Docente
-        </button>
-      </div>
+      <OneLine gap={8}>
+        {[{k:'schedule',l:'📅 Horarios'},{k:'attendance',l:'📋 Asistencia'},{k:'hours',l:'⏱ Horas'},{k:'payrolls',l:'💵 Liquidaciones'},{k:'profile',l:'👤 Ficha'}].map(t=> <button key={t.k} onClick={()=>setActiveTab(t.k)} style={{ flex:'0 0 auto', padding:'8px 14px', borderRadius:'999px', border:'1px solid #cbd5e1', background: activeTab===t.k? '#0f172a':'#fff', color: activeTab===t.k? '#38bdf8':'#334155', fontWeight:700, fontSize:'12px' }}>{t.l}</button>)}
+      </OneLine>
 
-      {/* 1. SECCIÓN: MIS HORARIOS Y AULAS */}
-      {activeTab === 'schedule' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {commissions.map((c) => (
-            <div key={c.id} className="teacher-card space-y-3">
-              <div className="flex justify-between items-start">
-                <span className="font-bold text-sky-700 text-sm">{c.course?.name}</span>
-                <span className="px-2 py-0.5 text-xs bg-slate-100 text-slate-700 rounded font-mono font-bold">{c.name}</span>
-              </div>
-              <div className="text-xs text-slate-600 space-y-1">
-                <div>📍 <strong>Aula:</strong> {c.room?.name || 'Por asignar'}</div>
-                <div>🗓 <strong>Horario:</strong> {DAYS_MAP[c.dayOfWeek]} ({c.startTime} - {c.endTime} hs)</div>
-                <div>👥 <strong>Cupo:</strong> {c.quota} alumnos</div>
-              </div>
-              <div className="pt-2 border-t flex justify-end">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setSelectedCommissionId(String(c.id));
-                    setActiveTab('attendance');
-                  }}
-                >
-                  Tomar Asistencia
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {activeTab==='schedule' && <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))', gap:'12px' }}>{commissions.map((c)=><div key={c.id} style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:'12px', padding:'14px', display:'flex', flexDirection:'column', gap:'8px' }}><OneLine><span style={{ fontWeight:700, color:'#0284c7', fontSize:'13px' }}>{c.course?.name}</span><span style={{ fontFamily:'monospace', fontSize:'11px', background:'#f1f5f9', padding:'2px 8px', borderRadius:'999px' }}>{c.name}</span></OneLine><div style={{ fontSize:'12px', color:'#475569' }}><div>📍 {c.room?.name||'Por asignar'}</div><div>🗓 {DAYS_MAP[c.dayOfWeek]} ({c.startTime}-{c.endTime})</div><div>👥 Cupo: {c.quota}</div></div><div style={{ display:'flex', justifyContent:'flex-end', borderTop:'1px solid #f1f5f9', paddingTop:'8px' }}><Button size="sm" variant="primary" onClick={()=>{ setSelectedCommissionId(String(c.id)); setActiveTab('attendance'); }}>📋 Tomar Asistencia</Button></div></div>)}</div>}
 
-      {/* 2. SECCIÓN: TOMA DE ASISTENCIA */}
-      {activeTab === 'attendance' && (
-        <div className="space-y-4">
-          {/* Sub-solapas Unificadas */}
-          <div className="finance-tabs-bar subtabs">
-            <button
-              className={`finance-tab-btn ${attendanceSubTab === 'sheet' ? 'active' : ''}`}
-              onClick={() => setAttendanceSubTab('sheet')}
-            >
-              Planilla del Día
-            </button>
-            <button
-              className={`finance-tab-btn ${attendanceSubTab === 'history' ? 'active' : ''}`}
-              onClick={() => setAttendanceSubTab('history')}
-            >
-              Historial de Fechas ({attendanceHistory.length})
-            </button>
-          </div>
+      {activeTab==='attendance' && (
+        <div style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
+          <OneLine gap={8}><button onClick={()=>setAttendanceSubTab('sheet')} style={{ padding:'6px 12px', borderRadius:'999px', border:'1px solid #cbd5e1', background: attendanceSubTab==='sheet'? '#0f172a':'#fff', color: attendanceSubTab==='sheet'? '#38bdf8':'#334155', fontWeight:700, fontSize:'11px' }}>Planilla del Día</button><button onClick={()=>setAttendanceSubTab('history')} style={{ padding:'6px 12px', borderRadius:'999px', border:'1px solid #cbd5e1', background: attendanceSubTab==='history'? '#0f172a':'#fff', color: attendanceSubTab==='history'? '#38bdf8':'#334155', fontWeight:700, fontSize:'11px' }}>Historial ({attendanceHistory.length})</button></OneLine>
+          {attendanceSaveMsg && <div style={{ padding:'10px', background:'#dcfce7', border:'1px solid #86efac', borderRadius:'8px', color:'#15803d', fontWeight:700, fontSize:'12px', display:'flex', justifyContent:'space-between' }}><span>{attendanceSaveMsg}</span><button onClick={()=>setAttendanceSaveMsg(null)} style={{ background:'none', border:'none', fontWeight:800 }}>✕</button></div>}
 
-          {/* Notificación de Asistencia Guardada */}
-          {attendanceSaveMsg && (
-            <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs rounded font-bold flex justify-between items-center">
-              <span>{attendanceSaveMsg}</span>
-              <button onClick={() => setAttendanceSaveMsg(null)} className="text-emerald-900 font-bold">✕</button>
-            </div>
+          {attendanceSubTab==='sheet' && (
+            <FormSection title="Planilla del Día" icon="📋">
+              <TwoCol><div><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Comisión</label><select value={selectedCommissionId} onChange={(e)=>{ setSelectedCommissionId(e.target.value); setSheetPage(1); }} style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1', fontWeight:700 }}><option value="">-- Seleccione --</option>{commissions.map((c)=><option key={c.id} value={c.id}>{c.course?.name} ({c.name})</option>)}</select></div><div style={{ display:'flex', gap:'8px' }}><div style={{ flex:1 }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Fecha</label><Input type="date" value={attendanceDate} onChange={(e)=>setAttendanceDate(e.target.value)} /></div><div style={{ flex:1 }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Buscar Alumno</label><Input placeholder="Alumno o DNI..." value={sheetSearchTerm} onChange={(e)=>{ setSheetSearchTerm(e.target.value); setSheetPage(1); }} /></div></div></TwoCol>
+              <div style={{ marginTop:'12px', border:'1px solid #e2e8f0', borderRadius:'10px', overflow:'hidden' }}><table style={{ width:'100%', fontSize:'12px', borderCollapse:'collapse' }}><thead style={{ background:'#0f172a', color:'#38bdf8', fontSize:'11px', textTransform:'uppercase' }}><tr><th style={{ padding:'10px', textAlign:'left' }}>DNI</th><th style={{ padding:'10px', textAlign:'left' }}>Alumno</th><th style={{ padding:'10px', textAlign:'center' }}>Estado</th></tr></thead><tbody>{paginatedSheetStudents.length>0? paginatedSheetStudents.map((item)=><tr key={item.student.id} style={{ borderBottom:'1px solid #f1f5f9' }}><td style={{ padding:'10px', fontFamily:'monospace', fontWeight:600 }}>{item.student.dni}</td><td style={{ padding:'10px', fontWeight:700 }}>{item.student.lastName}, {item.student.firstName}</td><td style={{ padding:'10px', textAlign:'center' }}><div style={{ display:'flex', gap:'4px', justifyContent:'center' }}>{['PRESENT','ABSENT','JUSTIFIED'].map((s)=><button key={s} type="button" onClick={()=> setAttendanceStudents((prev)=> prev.map((st)=> st.student.id===item.student.id? {...st, attendance:{...st.attendance, status:s}}:st))} style={{ padding:'4px 8px', borderRadius:'999px', border:'1px solid #cbd5e1', background: item.attendance.status===s? (s==='PRESENT'? '#dcfce7': s==='ABSENT'? '#ffe4e6':'#fef9c3'):'#fff', fontWeight:700, fontSize:'10px' }}>{s==='PRESENT'? 'Presente': s==='ABSENT'? 'Ausente':'Justif'}</button>)}</div></td></tr>):<tr><td colSpan={3} style={{ padding:'16px', textAlign:'center', color:'#94a3b8', fontStyle:'italic' }}>No hay alumnos</td></tr>}</tbody></table><OneLine><span style={{ fontSize:'11px', color:'#64748b', fontFamily:'monospace' }}>Mostrando {paginatedSheetStudents.length} de {filteredSheetStudents.length}</span><div style={{ marginLeft:'auto', display:'flex', gap:'6px', alignItems:'center' }}><Button size="sm" variant="outline" disabled={sheetPage===1} onClick={()=>setSheetPage(p=>Math.max(1,p-1))}>◀ Ant</Button><span style={{ fontFamily:'monospace', fontWeight:700 }}>{sheetPage}/{sheetTotalPages}</span><Button size="sm" variant="outline" disabled={sheetPage===sheetTotalPages} onClick={()=>setSheetPage(p=>Math.min(sheetTotalPages,p+1))}>Sig ▶</Button></div></OneLine></div>
+              <div style={{ display:'flex', justifyContent:'flex-end', marginTop:'12px', borderTop:'1px solid #e2e8f0', paddingTop:'12px' }}><Button variant="primary" onClick={handleSaveAttendanceSheet} isLoading={savingAttendance} disabled={attendanceStudents.length===0}>💾 Guardar Planilla</Button></div>
+            </FormSection>
           )}
 
-          {/* SUB-PESTAÑA 1: PLANILLA DEL DÍA */}
-          {attendanceSubTab === 'sheet' && (
-            <div className="space-y-3">
-              <div className="filter-bar">
-                <div className="flex gap-4 items-center flex-wrap">
-                  <div className="filter-group">
-                    <span>Comisión:</span>
-                    <select
-                      value={selectedCommissionId}
-                      onChange={(e) => {
-                        setSelectedCommissionId(e.target.value);
-                        setSheetPage(1);
-                      }}
-                      className="filter-select font-bold text-sky-800"
-                    >
-                      {commissions.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.course?.name} ({c.name})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="filter-group">
-                    <span>Fecha:</span>
-                    <input
-                      type="date"
-                      value={attendanceDate}
-                      onChange={(e) => setAttendanceDate(e.target.value)}
-                      className="filter-input font-mono"
-                    />
-                  </div>
-
-                  <div className="filter-group">
-                    <span>Buscar:</span>
-                    <input
-                      type="text"
-                      placeholder="Alumno o DNI..."
-                      value={sheetSearchTerm}
-                      onChange={(e) => {
-                        setSheetSearchTerm(e.target.value);
-                        setSheetPage(1);
-                      }}
-                      className="filter-input"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="teacher-card p-0 overflow-hidden">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-900 text-sky-400 font-semibold">
-                    <tr>
-                      <th className="p-3">DNI</th>
-                      <th className="p-3">Alumno</th>
-                      <th className="p-3 text-center">Estado de Asistencia</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedSheetStudents.length > 0 ? (
-                      paginatedSheetStudents.map((item) => (
-                        <tr key={item.student.id} className="border-b hover:bg-slate-50">
-                          <td className="p-3 font-mono">{item.student.dni}</td>
-                          <td className="p-3 font-medium text-slate-800">{item.student.lastName}, {item.student.firstName}</td>
-                          <td className="p-3 text-center">
-                            <div className="attendance-actions-cell">
-                              <button
-                                type="button"
-                                className={`att-btn ${item.attendance.status === 'PRESENT' ? 'active-present' : ''}`}
-                                onClick={() => {
-                                  setAttendanceStudents((prev) =>
-                                    prev.map((s) => s.student.id === item.student.id ? { ...s, attendance: { ...s.attendance, status: 'PRESENT' } } : s)
-                                  );
-                                }}
-                              >
-                                Presente
-                              </button>
-                              <button
-                                type="button"
-                                className={`att-btn ${item.attendance.status === 'ABSENT' ? 'active-absent' : ''}`}
-                                onClick={() => {
-                                  setAttendanceStudents((prev) =>
-                                    prev.map((s) => s.student.id === item.student.id ? { ...s, attendance: { ...s.attendance, status: 'ABSENT' } } : s)
-                                  );
-                                }}
-                              >
-                                Ausente
-                              </button>
-                              <button
-                                type="button"
-                                className={`att-btn ${item.attendance.status === 'JUSTIFIED' ? 'active-justified' : ''}`}
-                                onClick={() => {
-                                  setAttendanceStudents((prev) =>
-                                    prev.map((s) => s.student.id === item.student.id ? { ...s, attendance: { ...s.attendance, status: 'JUSTIFIED' } } : s)
-                                  );
-                                }}
-                              >
-                                Justificado
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan="3" className="p-4 text-center text-slate-400 italic">
-                          No se encontraron alumnos para los criterios seleccionados.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-
-                {/* Paginación de Planilla del Día */}
-                <div className="p-3 bg-slate-50 border-t flex justify-between items-center text-xs">
-                  <span className="text-slate-600 font-mono">
-                    Mostrando {paginatedSheetStudents.length} de {filteredSheetStudents.length} alumnos
-                  </span>
-                  <div className="flex gap-1 items-center">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={sheetPage === 1}
-                      onClick={() => setSheetPage((p) => Math.max(1, p - 1))}
-                    >
-                      ◀ Ant
-                    </Button>
-                    <span className="font-bold px-2">{sheetPage} / {sheetTotalPages}</span>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={sheetPage === sheetTotalPages}
-                      onClick={() => setSheetPage((p) => Math.min(sheetTotalPages, p + 1))}
-                    >
-                      Sig ▶
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="p-4 bg-white border-t flex justify-end">
-                  <Button variant="primary" onClick={handleSaveAttendanceSheet} disabled={savingAttendance || attendanceStudents.length === 0}>
-                    {savingAttendance ? 'Guardando...' : '💾 Guardar Planilla de Asistencia'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SUB-PESTAÑA 2: HISTORIAL DE FECHAS */}
-          {attendanceSubTab === 'history' && (
-            <div className="space-y-3">
-              <div className="filter-bar">
-                <div className="flex gap-4 items-center flex-wrap">
-                  <div className="filter-group">
-                    <span>Comisión:</span>
-                    <select
-                      value={selectedCommissionId}
-                      onChange={(e) => {
-                        setSelectedCommissionId(e.target.value);
-                        setHistoryPage(1);
-                      }}
-                      className="filter-select font-bold text-sky-800"
-                    >
-                      {commissions.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.course?.name} ({c.name})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="filter-group">
-                    <span>Corte Fecha Desde:</span>
-                    <input
-                      type="date"
-                      value={historyStartDate}
-                      onChange={(e) => {
-                        setHistoryStartDate(e.target.value);
-                        setHistoryPage(1);
-                      }}
-                      className="filter-input font-mono"
-                    />
-                  </div>
-
-                  <div className="filter-group">
-                    <span>Hasta:</span>
-                    <input
-                      type="date"
-                      value={historyEndDate}
-                      onChange={(e) => {
-                        setHistoryEndDate(e.target.value);
-                        setHistoryPage(1);
-                      }}
-                      className="filter-input font-mono"
-                    />
-                  </div>
-
-                  <div className="filter-group">
-                    <span>Buscar Fecha:</span>
-                    <input
-                      type="text"
-                      placeholder="Ej: 2026-03..."
-                      value={historySearchTerm}
-                      onChange={(e) => {
-                        setHistorySearchTerm(e.target.value);
-                        setHistoryPage(1);
-                      }}
-                      className="filter-input"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="teacher-card p-0 overflow-hidden">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-900 text-sky-400 font-semibold">
-                    <tr>
-                      <th className="p-3">Fecha de Clase</th>
-                      <th className="p-3 text-center">Presentes</th>
-                      <th className="p-3 text-center">Ausentes</th>
-                      <th className="p-3 text-center">Justificados</th>
-                      <th className="p-3 text-center">Total Alumnos</th>
-                      <th className="p-3 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedHistory.length > 0 ? (
-                      paginatedHistory.map((row) => (
-                        <tr key={row.date} className="border-b hover:bg-slate-50">
-                          <td className="p-3 font-mono font-bold text-slate-800">{row.date}</td>
-                          <td className="p-3 text-center font-bold text-emerald-600">{row.present}</td>
-                          <td className="p-3 text-center font-bold text-rose-600">{row.absent}</td>
-                          <td className="p-3 text-center font-bold text-amber-600">{row.justified}</td>
-                          <td className="p-3 text-center font-bold font-mono">{row.total}</td>
-                          <td className="p-3 text-right space-x-1">
-                            <Button size="sm" variant="secondary" onClick={() => handleOpenHistoryModal(row.date, 'VIEW')}>
-                              👁 Ver
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={() => handleOpenHistoryModal(row.date, 'EDIT')}>
-                              ✏️ Editar
-                            </Button>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan="6" className="p-6 text-center text-slate-400 italic">
-                          No se encontraron registros de asistencias para los filtros aplicados.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-
-                {/* Paginación de Historial de Fechas */}
-                <div className="p-3 bg-slate-50 border-t flex justify-between items-center text-xs">
-                  <span className="text-slate-600 font-mono">
-                    Mostrando {paginatedHistory.length} de {filteredHistory.length} fechas registradas
-                  </span>
-                  <div className="flex gap-1 items-center">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={historyPage === 1}
-                      onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
-                    >
-                      ◀ Ant
-                    </Button>
-                    <span className="font-bold px-2">{historyPage} / {historyTotalPages}</span>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={historyPage === historyTotalPages}
-                      onClick={() => setHistoryPage((p) => Math.min(historyTotalPages, p + 1))}
-                    >
-                      Sig ▶
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
+          {attendanceSubTab==='history' && (
+            <FormSection title="Historial de Fechas" icon="📅">
+              <TwoCol><div style={{ display:'flex', gap:'8px' }}><div style={{ flex:1 }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Desde</label><Input type="date" value={historyStartDate} onChange={(e)=>{ setHistoryStartDate(e.target.value); setHistoryPage(1); }} /></div><div style={{ flex:1 }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Hasta</label><Input type="date" value={historyEndDate} onChange={(e)=>{ setHistoryEndDate(e.target.value); setHistoryPage(1); }} /></div></div><Input placeholder="Buscar fecha Ej: 2026-03..." value={historySearchTerm} onChange={(e)=>{ setHistorySearchTerm(e.target.value); setHistoryPage(1); }} /></TwoCol>
+              <div style={{ marginTop:'12px', border:'1px solid #e2e8f0', borderRadius:'10px', overflowX:'auto' }}><table style={{ width:'100%', fontSize:'12px', borderCollapse:'collapse' }}><thead style={{ background:'#0f172a', color:'#38bdf8', fontSize:'11px', textTransform:'uppercase' }}><tr><th style={{ padding:'10px' }}>Fecha</th><th style={{ padding:'10px', textAlign:'center' }}>Pres</th><th style={{ padding:'10px', textAlign:'center' }}>Aus</th><th style={{ padding:'10px', textAlign:'center' }}>Just</th><th style={{ padding:'10px', textAlign:'center' }}>Total</th><th style={{ padding:'10px', textAlign:'right' }}>Acciones</th></tr></thead><tbody>{paginatedHistory.length>0? paginatedHistory.map((row)=><tr key={row.date} style={{ borderBottom:'1px solid #f1f5f9' }}><td style={{ padding:'10px', fontFamily:'monospace', fontWeight:700 }}>{row.date}</td><td style={{ padding:'10px', textAlign:'center', fontWeight:700, color:'#16a34a' }}>{row.present}</td><td style={{ padding:'10px', textAlign:'center', fontWeight:700, color:'#e11d48' }}>{row.absent}</td><td style={{ padding:'10px', textAlign:'center', fontWeight:700, color:'#ca8a04' }}>{row.justified}</td><td style={{ padding:'10px', textAlign:'center', fontFamily:'monospace', fontWeight:700 }}>{row.total}</td><td style={{ padding:'10px', textAlign:'right' }}><div style={{ display:'flex', gap:'4px', justifyContent:'flex-end' }}><Button size="sm" variant="outline" onClick={()=>handleOpenHistoryModal(row.date,'VIEW')}>👁 Ver</Button><Button size="sm" variant="accent" onClick={()=>handleOpenHistoryModal(row.date,'EDIT')}>✏ Editar</Button></div></td></tr>):<tr><td colSpan={6} style={{ padding:'16px', textAlign:'center', color:'#94a3b8', fontStyle:'italic' }}>Sin registros</td></tr>}</tbody></table></div>
+            </FormSection>
           )}
         </div>
       )}
 
-      {/* 3. SECCIÓN: DÍAS Y HORAS TRABAJADAS */}
-      {activeTab === 'hours' && (
-        <div className="space-y-4">
-          <div className="filter-bar">
-            <div className="flex gap-4 items-center flex-wrap">
-              {isAdmin && teachers.length > 0 && (
-                <div className="filter-group">
-                  <span>Docente:</span>
-                  <select
-                    value={selectedTeacherId}
-                    onChange={(e) => setSelectedTeacherId(e.target.value)}
-                    className="filter-select font-bold text-sky-800"
-                  >
-                    {teachers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.lastName}, {t.firstName} (DNI: {t.dni || 'S/D'})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="filter-group">
-                <span>Período:</span>
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                  className="filter-select"
-                >
-                  {MONTHS_LIST.map((m) => (
-                    <option key={m.id} value={m.id}>{m.name}</option>
-                  ))}
-                </select>
-                <select
-                  value={selectedYear}
-                  onChange={(e) => setSelectedYear(Number(e.target.value))}
-                  className="filter-select"
-                >
-                  <option value={2026}>2026</option>
-                  <option value={2025}>2025</option>
-                </select>
-              </div>
-
-              <div className="filter-group">
-                <span>Buscar:</span>
-                <input
-                  type="text"
-                  placeholder="Ej: Curso o suplencia..."
-                  value={cutoffFilter}
-                  onChange={(e) => setCutoffFilter(e.target.value)}
-                  className="filter-input"
-                />
-              </div>
-            </div>
-
-            <Button variant="secondary" onClick={() => setIsSummaryModalOpen(true)}>
-              📊 Ver Resumen de Carga Horaria
-            </Button>
-          </div>
-
-          <div className="kpi-grid">
-            <div className="kpi-card">
-              <span className="kpi-label">Horas Neto Liquidadas</span>
-              <span className="kpi-value">{workedHours?.netHours || 0} hs</span>
-            </div>
-
-            <div className="kpi-card">
-              <span className="kpi-label">
-                Valor Hora {workedHours?.rateSource === 'EFFECTIVE' ? 'Efectivo' : 'Estimado'}
-              </span>
-              <span className="kpi-value font-mono">
-                ${workedHours?.hourlyRate ? workedHours.hourlyRate.toLocaleString('es-AR') : '0'}
-              </span>
-            </div>
-
-            <div className="kpi-card">
-              <span className="kpi-label">Estimación Sueldo Total</span>
-              <span className="kpi-value accent font-mono">
-                ${(workedHours?.estimatedTotalAmount || 0).toLocaleString('es-AR')}
-              </span>
-            </div>
-          </div>
-
-          <div className="teacher-card space-y-3">
-            <h4 className="font-bold text-sm text-slate-800">
-              Detalle Diario del Mes ({workedHours?.period || `${String(selectedMonth).padStart(2, '0')}/${selectedYear}`})
-            </h4>
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-100 font-semibold text-slate-700">
-                <tr>
-                  <th className="p-2.5 border-b">Fecha</th>
-                  <th className="p-2.5 border-b">Calidad</th>
-                  <th className="p-2.5 border-b">Comisión / Curso</th>
-                  <th className="p-2.5 border-b">Aula / Sede</th>
-                  <th className="p-2.5 border-b">Horas</th>
-                  <th className="p-2.5 border-b">Monto Estimado</th>
-                  <th className="p-2.5 border-b">Observaciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {workedHours?.detail && workedHours.detail.length > 0 ? (
-                  workedHours.detail
-                    .filter((row) => {
-                      if (!cutoffFilter) return true;
-                      const term = cutoffFilter.toLowerCase();
-                      return (
-                        (row.courseName || '').toLowerCase().includes(term) ||
-                        (row.commissionName || '').toLowerCase().includes(term) ||
-                        (row.role || '').toLowerCase().includes(term)
-                      );
-                    })
-                    .map((row) => (
-                      <tr key={row.id} className="border-b hover:bg-slate-50">
-                        <td className="p-2.5 font-mono font-bold">{row.date}</td>
-                        <td className="p-2.5">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            row.role === 'TITULAR' ? 'bg-sky-100 text-sky-800' :
-                            row.role === 'SUPLENTE' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                          }`}>
-                            {row.role}
-                          </span>
-                        </td>
-                        <td className="p-2.5 font-medium">{row.courseName || 'Curso'} ({row.commissionName || 'Comisión'})</td>
-                        <td className="p-2.5 text-slate-600">{row.roomName || '-'}</td>
-                        <td className="p-2.5 font-bold font-mono">{row.hours} hs</td>
-                        <td className="p-2.5 font-bold text-emerald-700 font-mono">${row.estimatedAmount}</td>
-                        <td className="p-2.5 text-slate-500">{row.notes || '-'}</td>
-                      </tr>
-                    ))
-                ) : (
-                  <tr>
-                    <td colSpan="7" className="p-4 text-center text-slate-400 italic">
-                      No se encontraron registros de días trabajados para este período.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+      {activeTab==='hours' && (
+        <div style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
+          <FormSection title="Filtros Carga Horaria" icon="⏱"><TwoCol><div style={{ display:'flex', gap:'8px' }}>{isAdmin && teachers.length>0 && <div style={{ flex:1 }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Docente</label><select value={selectedTeacherId} onChange={(e)=>setSelectedTeacherId(e.target.value)} style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1', fontWeight:700 }}>{teachers.map((t)=><option key={t.id} value={t.id}>{t.lastName}, {t.firstName}</option>)}</select></div>}<div style={{ flex:1 }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Mes</label><select value={selectedMonth} onChange={(e)=>setSelectedMonth(Number(e.target.value))} style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1' }}>{MONTHS_LIST.map((m)=><option key={m.id} value={m.id}>{m.name}</option>)}</select></div><div style={{ width:'90px' }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Año</label><select value={selectedYear} onChange={(e)=>setSelectedYear(Number(e.target.value))} style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1' }}><option value={2026}>2026</option><option value={2025}>2025</option></select></div></div><div style={{ display:'flex', gap:'8px', alignItems:'flex-end' }}><Input placeholder="Curso o suplencia..." value={cutoffFilter} onChange={(e)=>setCutoffFilter(e.target.value)} /><Button variant="outline" size="sm" onClick={()=>setIsSummaryModalOpen(true)} style={{ flex:'0 0 auto' }}>📊 Resumen</Button></div></TwoCol></FormSection>
+          <ThreeCol><div style={{ padding:'12px', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:'12px' }}><span style={{ fontSize:'10px', fontWeight:700, textTransform:'uppercase', color:'#64748b' }}>Horas Neto</span><div style={{ fontSize:'18px', fontWeight:800 }}>{workedHours?.netHours||0} hs</div></div><div style={{ padding:'12px', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:'12px' }}><span style={{ fontSize:'10px', fontWeight:700, textTransform:'uppercase', color:'#64748b' }}>Valor Hora {workedHours?.rateSource==='EFFECTIVE'? 'Efectivo':'Estimado'}</span><div style={{ fontFamily:'monospace', fontWeight:800 }}>{formatCurrency(workedHours?.hourlyRate||0)}</div></div><div style={{ padding:'12px', background:'#0f172a', borderRadius:'12px', color:'#fff' }}><span style={{ fontSize:'10px', fontWeight:700, textTransform:'uppercase', color:'#38bdf8' }}>Estimación Total</span><div style={{ fontFamily:'monospace', fontWeight:900, fontSize:'16px', color:'#34d399' }}>{formatCurrency(workedHours?.estimatedTotalAmount||0)}</div></div></ThreeCol>
         </div>
       )}
 
-      {/* 4. SECCIÓN: MIS LIQUIDACIONES */}
-      {activeTab === 'payrolls' && (
-        <div className="teacher-card space-y-3">
-          <h4 className="font-bold text-sm text-slate-800">Historial de Recibos y Liquidaciones</h4>
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-900 text-sky-400 font-semibold">
-              <tr>
-                <th className="p-3">Período</th>
-                <th className="p-3">Modalidad</th>
-                <th className="p-3">Horas Liquidadas</th>
-                <th className="p-3">Monto Neto</th>
-                <th className="p-3">Estado</th>
-                <th className="p-3 text-right">Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              {payrolls.map((p) => (
-                <tr key={p.id} className="border-b hover:bg-slate-50">
-                  <td className="p-3 font-bold">{String(p.periodMonth).padStart(2, '0')}/{p.periodYear}</td>
-                  <td className="p-3">{p.type === 'REGULAR' ? 'Ordinaria' : 'Receso'}</td>
-                  <td className="p-3 font-mono">{p.totalHours} hs</td>
-                  <td className="p-3 font-bold text-emerald-700 font-mono">${p.netAmount}</td>
-                  <td className="p-3">{renderStatusBadge(p.status)}</td>
-                  <td className="p-3 text-right">
-                    <Button size="sm" variant="secondary" onClick={() => setSelectedPayroll(p)}>
-                      👁 Ver Recibo
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {activeTab==='payrolls' && (
+        <FormSection title="Historial Liquidaciones" icon="💵"><div style={{ border:'1px solid #e2e8f0', borderRadius:'10px', overflowX:'auto' }}><table style={{ width:'100%', fontSize:'12px', borderCollapse:'collapse' }}><thead style={{ background:'#0f172a', color:'#38bdf8', fontSize:'11px', textTransform:'uppercase' }}><tr><th style={{ padding:'10px' }}>Período</th><th style={{ padding:'10px' }}>Modalidad</th><th style={{ padding:'10px' }}>Horas</th><th style={{ padding:'10px' }}>Neto</th><th style={{ padding:'10px' }}>Estado</th><th style={{ padding:'10px', textAlign:'right' }}>Acción</th></tr></thead><tbody>{payrolls.map((p)=><tr key={p.id} style={{ borderBottom:'1px solid #f1f5f9' }}><td style={{ padding:'10px', fontWeight:700 }}>{String(p.periodMonth).padStart(2,'0')}/{p.periodYear}</td><td style={{ padding:'10px' }}>{p.type==='REGULAR'? 'Ordinaria':'Receso'}</td><td style={{ padding:'10px', fontFamily:'monospace', fontWeight:700 }}>{p.totalHours} hs</td><td style={{ padding:'10px', fontFamily:'monospace', fontWeight:700, color:'#059669' }}>{formatCurrency(p.netAmount)}</td><td style={{ padding:'10px' }}>{renderStatusBadge(p.status)}</td><td style={{ padding:'10px', textAlign:'right' }}><Button size="sm" variant="outline" onClick={()=>setSelectedPayroll(p)}>👁 Ver Recibo</Button></td></tr>)}</tbody></table></div></FormSection>
       )}
 
-      {/* 5. SECCIÓN: MI FICHA DOCENTE */}
-      {activeTab === 'profile' && (
-        <div className="teacher-card max-w-3xl space-y-4">
-          <h4 className="font-bold text-slate-800 text-base border-b pb-2">Ficha Personal del Docente</h4>
-
-          {profileMsg && <div className="p-3 bg-sky-50 text-sky-800 text-xs rounded border">{profileMsg}</div>}
-
-          <form onSubmit={handleSaveProfile} className="space-y-4">
-            <div className="profile-grid-form">
-              <div>
-                <label className="profile-field-label">Nombre</label>
-                <input
-                  type="text"
-                  value={profileForm.firstName}
-                  onChange={(e) => setProfileForm({ ...profileForm, firstName: e.target.value })}
-                  className="filter-input w-full"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="profile-field-label">Apellido</label>
-                <input
-                  type="text"
-                  value={profileForm.lastName}
-                  onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })}
-                  className="filter-input w-full"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="profile-field-label">DNI / Documento</label>
-                <input
-                  type="text"
-                  value={profileForm.dni}
-                  onChange={(e) => setProfileForm({ ...profileForm, dni: e.target.value })}
-                  className="filter-input w-full"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="profile-field-label">Teléfono</label>
-                <input
-                  type="text"
-                  value={profileForm.phone}
-                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                  className="filter-input w-full"
-                />
-              </div>
-
-              <div className="col-span-2">
-                <label className="profile-field-label">Email de Contacto</label>
-                <input
-                  type="email"
-                  value={profileForm.email}
-                  onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                  className="filter-input w-full"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <Button type="submit" variant="primary">💾 Guardar Cambios en Ficha</Button>
-            </div>
+      {activeTab==='profile' && (
+        <FormSection title="Ficha Personal Docente" icon="👤" variant="muted">
+          {profileMsg && <div style={{ padding:'10px', background:'#e0f2fe', border:'1px solid #7dd3fc', color:'#0369a1', borderRadius:'8px', fontWeight:700, fontSize:'12px' }}>{profileMsg}</div>}
+          <form onSubmit={handleSaveProfile} style={{ display:'flex', flexDirection:'column', gap:'14px', marginTop:'12px' }}>
+            <TwoCol><Input label="Nombre" value={profileForm.firstName} onChange={(e)=>setProfileForm({...profileForm, firstName:e.target.value})} required /><Input label="Apellido" value={profileForm.lastName} onChange={(e)=>setProfileForm({...profileForm, lastName:e.target.value})} required /></TwoCol>
+            <TwoCol><Input label="DNI / Documento" value={profileForm.dni} onChange={(e)=>setProfileForm({...profileForm, dni:e.target.value})} required /><Input label="Teléfono" value={profileForm.phone} onChange={(e)=>setProfileForm({...profileForm, phone:e.target.value})} /></TwoCol>
+            <Input label="Email Contacto" type="email" value={profileForm.email} onChange={(e)=>setProfileForm({...profileForm, email:e.target.value})} required />
+            <div style={{ display:'flex', justifyContent:'flex-end', borderTop:'1px solid #e2e8f0', paddingTop:'12px' }}><Button type="submit" variant="primary">💾 Guardar Ficha</Button></div>
           </form>
-        </div>
+        </FormSection>
       )}
 
-      {/* MODALES EMERGENTES */}
-      <WorkHoursSummaryModal
-        isOpen={isSummaryModalOpen}
-        onClose={() => setIsSummaryModalOpen(false)}
-        workedHours={workedHours}
-      />
-
-      <AttendanceModal
-        isOpen={attModalState.isOpen}
-        onClose={() => setAttModalState({ ...attModalState, isOpen: false })}
-        mode={attModalState.mode}
-        date={attModalState.date}
-        commissionName={selectedCommObj?.name || 'Comisión'}
-        initialStudents={attModalState.students}
-        onSave={async (savedDate, updatedStudents) => {
-          await saveAttendanceSheet({
-            commissionId: selectedCommissionId,
-            date: savedDate,
-            records: updatedStudents.map((s) => ({
-              studentId: s.student.id,
-              status: s.attendance.status,
-              notes: s.attendance.notes || '',
-            })),
-          });
-          fetchAttendance(); // Recargar datos
-        }}
-      />
-
-      <PayrollDetailModal
-        isOpen={!!selectedPayroll}
-        onClose={() => setSelectedPayroll(null)}
-        payroll={selectedPayroll}
-      />
-
-      <SubstitutionModal
-        isOpen={isSubModalOpen}
-        onClose={() => setIsSubModalOpen(false)}
-        onSubmit={async (formData) => {
-          await createSubstitution(formData);
-          setIsSubModalOpen(false);
-          alert('Suplencia registrada correctamente');
-        }}
-        commissions={commissions}
-        teachers={teachers}
-      />
+      <WorkHoursSummaryModal isOpen={isSummaryModalOpen} onClose={()=>setIsSummaryModalOpen(false)} workedHours={workedHours} />
+      <AttendanceModal isOpen={attModalState.isOpen} onClose={()=>setAttModalState({...attModalState, isOpen:false})} mode={attModalState.mode} date={attModalState.date} commissionName={selectedCommObj?.name||'Comisión'} initialStudents={attModalState.students} onSave={async (savedDate, updatedStudents)=>{ await saveAttendanceSheet({ commissionId:selectedCommissionId, date:savedDate, records:updatedStudents.map((s)=>({ studentId:s.student.id, status:s.attendance.status, notes:s.attendance.notes||'' })) }); fetchAttendance(); }} />
+      <PayrollDetailModal isOpen={!!selectedPayroll} onClose={()=>setSelectedPayroll(null)} payroll={selectedPayroll} />
+      <SubstitutionModal isOpen={isSubModalOpen} onClose={()=>setIsSubModalOpen(false)} onSubmit={async (formData)=>{ await createSubstitution(formData); setIsSubModalOpen(false); alert('Suplencia registrada'); }} commissions={commissions} teachers={teachers} />
     </div>
   );
 }

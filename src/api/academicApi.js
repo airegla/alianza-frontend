@@ -1,3 +1,9 @@
+/**
+ * Nombre: academicApi.js
+ * Ruta relativa: frontend/src/api/academicApi.js
+ * Descripción: Cliente Axios para el módulo académico (aulas, cursos y comisiones) con desestructuración unificada de respuestas HTTP.
+ */
+
 import client from './client';
 
 // --- Aulas ---
@@ -22,19 +28,19 @@ export const deleteRoom = async (id) => {
 };
 
 export const getRoomCalendar = async () => {
-  const res = await client.get('/rooms/calendar');
-  return res.data;
+  const { data } = await client.get('/rooms/calendar');
+  return data;
 };
 
 // --- Cursos ---
 export const getCourses = async (search = '') => {
-  const res = await client.get('/academic/courses', { params: { search } });
-  return res.data;
+  const { data } = await client.get('/academic/courses', { params: { search } });
+  return data;
 };
 
-export const createCourse = async (data) => {
-  const res = await client.post('/academic/courses', data);
-  return res.data;
+export const createCourse = async (courseData) => {
+  const { data } = await client.post('/academic/courses', courseData);
+  return data;
 };
 
 export const updateCourse = async (id, courseData) => {
@@ -48,19 +54,19 @@ export const deleteCourse = async (id) => {
 };
 
 // --- Comisiones ---
-export const getCommissions = async () => {
-  const res = await client.get('/academic/commissions');
-  return res.data;
+export const getCommissions = async (params) => {
+  const { data } = await client.get('/academic/commissions', { params });
+  return data;
 };
 
-export const createCommission = async (data) => {
-  const res = await client.post('/academic/commissions', data);
-  return res.data;
+export const createCommission = async (commissionData) => {
+  const { data } = await client.post('/academic/commissions', commissionData);
+  return data;
 };
 
 export const updateCommission = async (id, commissionData) => {
   const { data } = await client.put(`/academic/commissions/${id}`, commissionData);
-  return res.data;
+  return data;
 };
 
 export const deleteCommission = async (id) => {

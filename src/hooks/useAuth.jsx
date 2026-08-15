@@ -1,25 +1,44 @@
-// Contexto y Hook personalizado para el estado global de Autenticación
-import { createContext, useContext, useState, useEffect } from 'react';
+/**
+ * Nombre: useAuth.js
+ * Ruta relativa: frontend/src/hooks/useAuth.js
+ * Descripción: Contexto y hook personalizado para la gestión global del estado de autenticación, sesión, permisos y token JWT.
+ */
+
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/authApi';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem('user');
-    return savedUser ? JSON.parse(savedUser) : null;
+    try {
+      const savedUser = localStorage.getItem('user');
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch (e) {
+      return null;
+    }
   });
+
   const [token, setToken] = useState(() => localStorage.getItem('token'));
   const [loading, setLoading] = useState(true);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
+  }, []);
 
   useEffect(() => {
     const verifyAuth = async () => {
       if (token) {
         try {
           const res = await authApi.getProfile();
-          setUser(res.data);
-          localStorage.setItem('user', JSON.stringify(res.data));
-        } catch {
+          const userData = res?.data || res;
+          setUser(userData);
+          localStorage.setItem('user', JSON.stringify(userData));
+        } catch (err) {
+          console.error('Error al verificar sesión de usuario:', err);
           logout();
         }
       }
@@ -27,11 +46,12 @@ export const AuthProvider = ({ children }) => {
     };
 
     verifyAuth();
-  }, [token]);
+  }, [token, logout]);
 
   const login = async (email, password) => {
     const res = await authApi.login(email, password);
-    const { token: jwtToken, user: userData } = res.data;
+    const data = res?.data || res;
+    const { token: jwtToken, user: userData } = data;
 
     localStorage.setItem('token', jwtToken);
     localStorage.setItem('user', JSON.stringify(userData));
@@ -39,13 +59,6 @@ export const AuthProvider = ({ children }) => {
     setToken(jwtToken);
     setUser(userData);
     return userData;
-  };
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setToken(null);
-    setUser(null);
   };
 
   const hasRole = (...roles) => {

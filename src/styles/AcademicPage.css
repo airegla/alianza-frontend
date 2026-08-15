@@ -1,16 +1,17 @@
-/* ==========================================================================
-   ARCHIVO: frontend/src/styles/AcademicPage.css
-   SISTEMA DE ESTILOS - MÓDULO ACADÉMICO (ALIANZA FRANCESA)
-   ========================================================================== */
+/**
+ * Nombre: AcademicPage.css
+ * Ruta relativa: frontend/src/styles/AcademicPage.css
+ * Descripción: Estilos para la vista principal del módulo académico, pestañas de navegación y componentes asociados.
+ */
 
 .academic-page.container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 24px;
-  background-color: var(--bg-card);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-card);
+  background-color: var(--bg-card, #ffffff);
+  border-radius: var(--radius-lg, 8px);
+  border: 1px solid var(--border-color, #e2e8f0);
+  box-shadow: var(--shadow-card, 0 1px 3px 0 rgba(0, 0, 0, 0.1));
 }
 
 /* Solapas / Tabs Modernas Homogéneas */
@@ -54,8 +55,8 @@
 /* Tarjetas Académicas */
 .academic-card {
   background-color: #ffffff;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 8px);
   padding: 20px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
@@ -63,12 +64,12 @@
 .academic-card-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-primary, #0f172a);
 }
 
 .academic-card-subtitle {
   font-size: 0.825rem;
-  color: var(--text-muted);
+  color: var(--text-muted, #64748b);
   margin-top: 2px;
 }
 
@@ -82,6 +83,6 @@
 .input-group label {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--color-primary-light);
+  color: var(--color-primary-light, #1e293b);
   text-transform: uppercase;
 }

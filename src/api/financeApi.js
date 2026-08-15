@@ -1,3 +1,9 @@
+/**
+ * Nombre: financeApi.js
+ * Ruta relativa: frontend/src/api/financeApi.js
+ * Descripción: Cliente API para módulo financiero - precios, cta cte, recibos, caja, parámetros e inscripciones con layout nuevo estilo.
+ */
+
 import client from './client';
 
 // Lista de Precios
@@ -120,11 +126,11 @@ export const generateMonthlyFees = async (data) => {
   return res.data;
 };
 
-
 export const getCashReportByClosure = async (closureId) => {
   const res = await client.get(`/finance/reports/cash/${closureId}`);
   return res.data;
 };
+
 export default {
   getPrices,
   createPriceItem,
@@ -149,6 +155,5 @@ export default {
   createEnrollment,
   deleteEnrollment,
   generateMonthlyFees,
-  getDebtorsReport,
   getCashReportByClosure
 };

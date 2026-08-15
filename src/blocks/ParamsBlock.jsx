@@ -1,6 +1,13 @@
+/**
+ * Nombre: ParamsBlock.jsx
+ * Ruta relativa: frontend/src/blocks/ParamsBlock.jsx
+ * Descripción: Parámetros institucionales con layout 2 columnas forzado y secciones.
+ */
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { TwoCol, FormSection } from '../ui/FormLayout';
 
 export default function ParamsBlock({ initialParams = {}, onSave }) {
   const [params, setParams] = useState({
@@ -23,98 +30,47 @@ export default function ParamsBlock({ initialParams = {}, onSave }) {
   }, [initialParams]);
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      await onSave(params);
-      alert('¡Parámetros institucionales actualizados correctamente!');
-    } catch (err) {
-      alert('Error al guardar los parámetros');
-    } finally {
-      setSubmitting(false);
-    }
+    e.preventDefault(); setSubmitting(true);
+    try { await onSave(params); alert('¡Parámetros actualizados!'); } catch { alert('Error al guardar'); } finally { setSubmitting(false); }
   };
 
   return (
-    <div className="finance-card space-y-4 max-w-4xl">
-      <div className="border-b border-slate-200 pb-3">
-        <h3 className="finance-card-title">Configuración de Parámetros Institucionales</h3>
-        <p className="finance-card-subtitle">
-          Ajustá las reglas globales de porcentajes docentes, recargos por mora y fechas de vencimiento.
-        </p>
-      </div>
+    <div style={{ display:'flex', flexDirection:'column', gap:'14px', maxWidth:'900px' }}>
+      <FormSection title="Configuración de Parámetros Institucionales" icon="⚙" variant="muted">
+        <p style={{ fontSize:'12px', color:'#64748b', margin:0 }}>Ajustá reglas globales de porcentajes docentes, recargos por mora y fechas de vencimiento.</p>
+      </FormSection>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="params-grid">
-          {/* Tarjeta 1: Liquidación Docente */}
-          <div className="form-section-card">
-            <h4 className="form-section-header">👨‍🏫 Liquidación de Haberes Docentes</h4>
-            <div className="space-y-3">
+      <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
+        <TwoCol gap={14}>
+          <FormSection title="Liquidación Haberes Docentes" icon="👨‍🏫">
+            <div style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
               <div>
-                <Input
-                  label="% Honorarios Cursada Regular"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={params.DEFAULT_TEACHER_PERCENTAGE}
-                  onChange={(e) => setParams({ ...params, DEFAULT_TEACHER_PERCENTAGE: e.target.value })}
-                  required
-                />
-                <span className="text-[11px] text-slate-500">Porcentaje sobre cobranza efectiva asignado al docente.</span>
+                <Input label="% Honorarios Cursada Regular" type="number" min="0" max="100" value={params.DEFAULT_TEACHER_PERCENTAGE} onChange={(e)=>setParams({...params, DEFAULT_TEACHER_PERCENTAGE:e.target.value})} required />
+                <span style={{ fontSize:'11px', color:'#64748b', marginTop:'4px', display:'block' }}>% sobre cobranza efectiva asignado al docente.</span>
               </div>
-
               <div>
-                <Input
-                  label="% Honorarios Periodo Receso / Vacaciones"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={params.VACATION_TEACHER_PERCENTAGE}
-                  onChange={(e) => setParams({ ...params, VACATION_TEACHER_PERCENTAGE: e.target.value })}
-                  required
-                />
-                <span className="text-[11px] text-slate-500">Porcentaje aplicado en liquidaciones de receso estival/invernal.</span>
+                <Input label="% Honorarios Receso / Vacaciones" type="number" min="0" max="100" value={params.VACATION_TEACHER_PERCENTAGE} onChange={(e)=>setParams({...params, VACATION_TEACHER_PERCENTAGE:e.target.value})} required />
+                <span style={{ fontSize:'11px', color:'#64748b', marginTop:'4px', display:'block' }}>% aplicado en receso estival/invernal.</span>
               </div>
             </div>
-          </div>
+          </FormSection>
 
-          {/* Tarjeta 2: Vencimientos y Mora */}
-          <div className="form-section-card">
-            <h4 className="form-section-header">⏱️ Cobranzas, Vencimientos y Recargos</h4>
-            <div className="space-y-3">
+          <FormSection title="Vencimientos y Recargos" icon="⏱">
+            <div style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
               <div>
-                <Input
-                  label="Día de Corte para Pago a Término"
-                  type="number"
-                  min="1"
-                  max="31"
-                  value={params.LATE_PAYMENT_CUTOFF_DAY}
-                  onChange={(e) => setParams({ ...params, LATE_PAYMENT_CUTOFF_DAY: e.target.value })}
-                  required
-                />
-                <span className="text-[11px] text-slate-500">Día del mes límite para cobrar cuotas sin recargo (Ej: Día 10).</span>
+                <Input label="Día de Corte Pago a Término" type="number" min="1" max="31" value={params.LATE_PAYMENT_CUTOFF_DAY} onChange={(e)=>setParams({...params, LATE_PAYMENT_CUTOFF_DAY:e.target.value})} required />
+                <span style={{ fontSize:'11px', color:'#64748b', marginTop:'4px', display:'block' }}>Día límite sin recargo (Ej: Día 10).</span>
               </div>
-
               <div>
-                <Input
-                  label="% Recargo por Mora / Fuera de Término"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={params.LATE_PAYMENT_SURCHARGE_PERCENTAGE}
-                  onChange={(e) => setParams({ ...params, LATE_PAYMENT_SURCHARGE_PERCENTAGE: e.target.value })}
-                  required
-                />
-                <span className="text-[11px] text-slate-500">Recargo que se suma automáticamente al superar la fecha de corte.</span>
+                <Input label="% Recargo por Mora" type="number" min="0" max="100" value={params.LATE_PAYMENT_SURCHARGE_PERCENTAGE} onChange={(e)=>setParams({...params, LATE_PAYMENT_SURCHARGE_PERCENTAGE:e.target.value})} required />
+                <span style={{ fontSize:'11px', color:'#64748b', marginTop:'4px', display:'block' }}>Recargo automático al superar fecha de corte.</span>
               </div>
             </div>
-          </div>
-        </div>
+          </FormSection>
+        </TwoCol>
 
-        <div className="flex justify-end pt-2 border-t border-slate-200">
-          <Button type="submit" variant="primary" disabled={submitting}>
-            {submitting ? 'Guardando...' : '💾 Guardar Parámetros'}
-          </Button>
+        <div style={{ display:'flex', justifyContent:'flex-end', borderTop:'1px solid #e2e8f0', paddingTop:'12px' }}>
+          <Button type="submit" variant="primary" isLoading={submitting}>💾 Guardar Parámetros</Button>
         </div>
       </form>
     </div>

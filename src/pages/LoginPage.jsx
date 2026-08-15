@@ -1,15 +1,30 @@
-// Vista de inicio de sesión
-import { useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
-import { Input } from '../ui/Input';
-import { Button } from '../ui/Button';
+/**
+ * Nombre de archivo: LoginPage.jsx
+ * Ruta relativa: frontend/src/pages/LoginPage.jsx
+ * Descripción: Vista de inicio de sesión con redirección automática al dashboard tras autenticación exitosa.
+ */
 
-export const LoginPage = () => {
-  const { login } = useAuth();
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import '../styles/LoginPage.css';
+
+export function LoginPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  // Redirigir al dashboard si ya hay una sesión de usuario cargada
+  useEffect(() => {
+    if (user) {
+      navigate('/dashboard');
+    }
+  }, [user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -18,45 +33,81 @@ export const LoginPage = () => {
 
     try {
       await login(email, password);
-      window.location.href = '/dashboard';
+      navigate('/dashboard');
     } catch (err) {
-      setError(err.message || 'Error al iniciar sesión');
+      setError(err.response?.data?.message || 'Credenciales inválidas o error de conexión.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md flex flex-col gap-6">
-        <div className="text-center">
-          <h1 className="text-2xl font-black text-blue-900">Alianza Francesa</h1>
-          <p className="text-sm text-gray-600 mt-1">Reconquista — Sistema de Gestión</p>
+    <div className="login-split-container">
+      {/* LADO IZQUIERDO: FORMULARIO */}
+      <div className="login-form-panel">
+        <div className="login-form-wrapper">
+          <div className="login-header">
+            <h1 className="login-title">Iniciar Sesión</h1>
+            <p className="login-subtitle">Ingresá tus credenciales para acceder al sistema</p>
+          </div>
+
+          {error && (
+            <div className="login-error-alert">
+              ⚠️ {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="login-form">
+            <Input
+              label="Correo Electrónico / Usuario"
+              type="email"
+              placeholder="ejemplo@alianza.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoFocus
+            />
+
+            <Input
+              label="Contraseña"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            <div className="form-actions">
+              <Button type="submit" variant="primary" disabled={loading} className="w-full">
+                {loading ? 'Ingresando...' : 'Entrar al Sistema'}
+              </Button>
+            </div>
+          </form>
+
+          <div className="login-footer">
+            <p>© {new Date().getFullYear()} Alianza Francesa - Sistema de Gestión</p>
+          </div>
         </div>
+      </div>
 
-        {error && <div className="bg-red-50 text-red-700 p-3 rounded text-sm">{error}</div>}
+      {/* LADO DERECHO: BRANDING CSS */}
+      <div className="login-visual-panel">
+        <div className="visual-content">
+          <h2 className="french-welcome-title">
+            Bienvenue sur votre portail d'administration.
+          </h2>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Input
-            label="Correo Electrónico"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@alianzafrancesa.org.ar"
-            required
-          />
-          <Input
-            label="Contraseña"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <Button type="submit" className="w-full mt-2" disabled={loading}>
-            {loading ? 'Ingresando...' : 'Iniciar Sesión'}
-          </Button>
-        </form>
+          <div className="french-flag-card">
+            <div className="flag-stripe stripe-blue"></div>
+            <div className="flag-stripe stripe-white"></div>
+            <div className="flag-stripe stripe-red"></div>
+          </div>
+
+          <div className="brand-label">
+            Alianza Francesa <span className="pulse-reconquista">Reconquista</span>
+          </div>
+        </div>
       </div>
     </div>
   );
-};
+}

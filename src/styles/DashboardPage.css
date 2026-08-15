@@ -1,0 +1,214 @@
+/**
+ * Nombre: DashboardPage.css
+ * Ruta relativa: frontend/src/styles/DashboardPage.css
+ * Descripción: Estilos para el Dashboard principal, incluyendo layout split, tarjetas informativas, patrón cuadriculado CSS y efecto pulse.
+ */
+
+.dashboard-page.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0;
+  background-color: var(--bg-card, #ffffff);
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid var(--border-color, #e2e8f0);
+  box-shadow: var(--shadow-card, 0 1px 3px 0 rgba(0, 0, 0, 0.1));
+  overflow: hidden;
+}
+
+.dashboard-grid-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 500px;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-grid-layout {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}
+
+/* --- PANEL IZQUIERDO: BIENVENIDA --- */
+.dashboard-welcome-panel {
+  padding: 3rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.welcome-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #0284c7;
+  background-color: #e0f2fe;
+  border-radius: 9999px;
+  margin-bottom: 1rem;
+}
+
+.welcome-title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.025em;
+  margin-bottom: 0.75rem;
+  line-height: 1.25;
+}
+
+.user-name {
+  color: #0284c7;
+}
+
+.welcome-description {
+  font-size: 0.95rem;
+  color: #64748b;
+  line-height: 1.6;
+  margin-bottom: 2rem;
+  max-width: 540px;
+}
+
+.dashboard-info-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.info-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.info-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+}
+
+.info-card-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0.5rem;
+  background-color: #ffffff;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.info-card-text h4 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 0.25rem;
+}
+
+.info-card-text p {
+  font-size: 0.8125rem;
+  color: #64748b;
+  margin: 0;
+}
+
+/* --- PANEL DERECHO: BRANDING VISUAL Y CUADRÍCULA --- */
+.dashboard-visual-panel {
+  position: relative;
+  background-color: #f1f5f9;
+  /* Patrón cuadriculado CSS sin imágenes externas */
+  background-image: 
+    linear-gradient(to right, rgba(203, 213, 225, 0.4) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(203, 213, 225, 0.4) 1px, transparent 1px);
+  background-size: 32px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid #e2e8f0;
+  padding: 2.5rem;
+}
+
+.visual-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 440px;
+}
+
+.french-welcome-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 2rem;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  font-style: italic;
+}
+
+.french-flag-card {
+  display: flex;
+  width: 200px;
+  height: 125px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #ffffff;
+  box-shadow: 
+    0 20px 25px -5px rgba(15, 23, 42, 0.12), 
+    0 8px 10px -6px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  margin-bottom: 2rem;
+}
+
+.french-flag-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 
+    0 25px 30px -5px rgba(15, 23, 42, 0.18), 
+    0 12px 15px -6px rgba(15, 23, 42, 0.12);
+}
+
+.flag-stripe {
+  height: 100%;
+  flex: 1;
+}
+
+.stripe-blue {
+  background-color: #002395;
+}
+
+.stripe-white {
+  background-color: #ffffff;
+}
+
+.stripe-red {
+  background-color: #ed2939;
+}
+
+.brand-label {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.pulse-reconquista {
+  display: inline-block;
+  color: #002395;
+  animation: pulseReconquista 2.2s infinite ease-in-out;
+}
+
+@keyframes pulseReconquista {
+  0%, 100% {
+    transform: scale(1);
+    color: #002395;
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.06);
+    color: #ed2939;
+    opacity: 0.9;
+  }
+}

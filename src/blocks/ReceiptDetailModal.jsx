@@ -1,108 +1,52 @@
+/**
+ * Nombre: ReceiptDetailModal.jsx
+ * Ruta relativa: frontend/src/blocks/ReceiptDetailModal.jsx
+ * Descripción: Comprobante de pago con layout 2 columnas nuevo estilo.
+ */
+
 import React from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { Badge } from '../ui/Badge';
+import { TwoCol, FormSection } from '../ui/FormLayout';
 import { formatCurrency, formatDate } from '../utils/formatters';
 
 export default function ReceiptDetailModal({ isOpen, onClose, receipt }) {
   if (!receipt) return null;
-
   const handlePrint = () => {
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Recibo Nº ${receipt.receiptNumber}</title>
-          <style>
-            body { font-family: sans-serif; padding: 24px; color: #0f172a; }
-            .header { border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; }
-            h1 { font-size: 20px; color: #0284c7; margin: 0; }
-            .meta { font-size: 12px; color: #64748b; margin-top: 4px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
-            th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
-            th { background-color: #0f172a; color: #38bdf8; }
-            .total { font-size: 16px; font-weight: bold; text-align: right; margin-top: 16px; color: #059669; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h1>ALIANZA FRANCESA DE RECONQUISTA</h1>
-            <div class="meta">Comprobante Oficial de Pago | Recibo Nº: ${receipt.receiptNumber}</div>
-            <div class="meta">Fecha de Emisión: ${formatDate(receipt.issueDate)} | Forma de Pago: ${receipt.paymentMethod}</div>
-          </div>
-          <table>
-            <thead>
-              <tr><th>Concepto / Detalle</th><th style="text-align: right">Monto Base</th><th style="text-align: right">Monto Final</th></tr>
-            </thead>
-            <tbody>
-              ${(receipt.items || []).map(item => `
-                <tr>
-                  <td>${item.concept}</td>
-                  <td style="text-align: right">$${Number(item.baseAmount).toFixed(2)}</td>
-                  <td style="text-align: right">$${Number(item.finalAmount).toFixed(2)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-          <div class="total">TOTAL PAGADO: $${Number(receipt.totalAmount).toFixed(2)}</div>
-          <script>window.onload = function() { window.print(); }</script>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
+    const w = window.open('', '_blank');
+    w.document.write(`<html><head><title>Recibo ${receipt.receiptNumber}</title><style>body{font-family:sans-serif;padding:24px;color:#0f172a} .header{border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:16px} h1{font-size:20px;color:#0284c7;margin:0} table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px} th,td{border:1px solid #cbd5e1;padding:8px;text-align:left} th{background:#0f172a;color:#38bdf8} .total{font-size:16px;font-weight:bold;text-align:right;margin-top:16px;color:#059669}</style></head><body><div class="header"><h1>ALIANZA FRANCESA</h1><div>Recibo Nº ${receipt.receiptNumber} | ${formatDate(receipt.issueDate)} | ${receipt.paymentMethod}</div></div><table><thead><tr><th>Concepto</th><th style="text-align:right">Monto</th></tr></thead><tbody>${(receipt.items||[]).map(i=>`<tr><td>${i.concept}</td><td style="text-align:right">$${Number(i.finalAmount||0).toFixed(2)}</td></tr>`).join('')}</tbody></table><div class="total">TOTAL: $${Number(receipt.totalAmount||0).toFixed(2)}</div><script>window.onload=()=>window.print()</script></body></html>`);
+    w.document.close();
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Comprobante de Pago - Recibo Nº ${receipt.receiptNumber}`}>
-      <div className="user-form-space">
-        <div className="bg-slate-900 text-white p-4 rounded-lg space-y-2">
-          <div className="flex justify-between items-center">
-            <div>
-              <h4 className="font-bold text-sky-400 text-base">Alianza Francesa</h4>
-              <p className="text-xs text-slate-300">Comprobante Oficial de Pago</p>
-            </div>
-            <span className="px-2.5 py-1 text-xs font-bold rounded bg-emerald-900 text-emerald-200">
-              ABONADO
-            </span>
+    <Modal isOpen={isOpen} onClose={onClose} title={`Comprobante Pago - Recibo Nº ${receipt.receiptNumber}`} size="lg">
+      <div style={{ display:'flex', flexDirection:'column', gap:'14px', fontSize:'12px' }}>
+        <div style={{ background:'#0f172a', color:'#fff', padding:'16px', borderRadius:'12px', display:'flex', flexDirection:'column', gap:'12px' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', borderBottom:'1px solid #1e293b', paddingBottom:'10px' }}>
+            <div><h4 style={{ margin:0, color:'#38bdf8', fontSize:'14px', fontWeight:800 }}>Alianza Francesa Reconquista</h4><p style={{ margin:'2px 0 0 0', fontSize:'11px', color:'#94a3b8' }}>Comprobante Oficial de Pago</p></div>
+            <Badge variant="success" showDot>ABONADO</Badge>
           </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-xs">
-            <div><strong>Nº Recibo:</strong> {receipt.receiptNumber}</div>
-            <div><strong>Fecha:</strong> {formatDate(receipt.issueDate)}</div>
-            <div><strong>Forma de Pago:</strong> {receipt.paymentMethod}</div>
-            <div><strong>Total:</strong> {formatCurrency(receipt.totalAmount)}</div>
-          </div>
+          <TwoCol gap={10}>
+            <div><strong style={{ color:'#94a3b8', fontSize:'11px' }}>Nº Recibo:</strong> <span style={{ fontFamily:'monospace', color:'#fff', fontWeight:700 }}>{receipt.receiptNumber}</span></div>
+            <div><strong style={{ color:'#94a3b8', fontSize:'11px' }}>Fecha:</strong> <span style={{ fontFamily:'monospace', color:'#fff' }}>{formatDate(receipt.issueDate)}</span></div>
+            <div><strong style={{ color:'#94a3b8', fontSize:'11px' }}>Forma Pago:</strong> <span style={{ color:'#fff' }}>{receipt.paymentMethod}</span></div>
+            <div><strong style={{ color:'#94a3b8', fontSize:'11px' }}>Total:</strong> <span style={{ fontFamily:'monospace', fontWeight:800, color:'#34d399' }}>{formatCurrency(receipt.totalAmount)}</span></div>
+          </TwoCol>
         </div>
 
-        {/* Tabla de Conceptos */}
-        <div className="border border-slate-200 rounded p-3 space-y-2 text-xs">
-          <h5 className="font-bold text-slate-800 border-b pb-1">Detalle del Pago</h5>
-          <table className="w-full text-left">
-            <thead>
-              <tr className="text-slate-500 border-b">
-                <th className="pb-1">Concepto</th>
-                <th className="pb-1 text-right">Monto</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(receipt.items || []).map((item, idx) => (
-                <tr key={idx} className="border-b border-slate-100">
-                  <td className="py-1 text-slate-800">{item.concept}</td>
-                  <td className="py-1 text-right font-mono font-bold">${Number(item.finalAmount).toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="flex justify-between text-slate-900 font-bold text-sm pt-2">
-            <span>Monto Total Abonado:</span>
-            <span className="text-emerald-700 font-mono">{formatCurrency(receipt.totalAmount)}</span>
+        <FormSection title="Detalle del Pago" icon="🧾">
+          <div style={{ overflowX:'auto' }}>
+            <table style={{ width:'100%', fontSize:'12px', borderCollapse:'collapse' }}>
+              <thead style={{ background:'#0f172a', color:'#38bdf8', fontSize:'11px', textTransform:'uppercase' }}><tr><th style={{ padding:'8px', textAlign:'left' }}>Concepto</th><th style={{ padding:'8px', textAlign:'right' }}>Monto Final</th></tr></thead>
+              <tbody>{(receipt.items||[]).map((item, idx)=><tr key={idx} style={{ borderBottom:'1px solid #f1f5f9' }}><td style={{ padding:'8px', fontWeight:600 }}>{item.concept}</td><td style={{ padding:'8px', textAlign:'right', fontFamily:'monospace', fontWeight:700 }}>{formatCurrency(item.finalAmount)}</td></tr>)}</tbody>
+            </table>
           </div>
-        </div>
+          <div style={{ display:'flex', justifyContent:'space-between', marginTop:'12px', paddingTop:'12px', borderTop:'2px solid #e2e8f0', fontWeight:800 }}><span>Monto Total Abonado:</span><span style={{ fontFamily:'monospace', fontSize:'16px', color:'#059669' }}>{formatCurrency(receipt.totalAmount)}</span></div>
+        </FormSection>
 
-        <div className="modal-actions">
-          <Button variant="secondary" onClick={onClose}>Cerrar</Button>
-          <Button variant="primary" onClick={handlePrint}>🖨 Imprimir Comprobante</Button>
+        <div style={{ display:'flex', justifyContent:'flex-end', gap:'8px', borderTop:'1px solid #e2e8f0', paddingTop:'12px' }}>
+          <Button variant="outline" onClick={onClose}>Cerrar</Button><Button variant="primary" onClick={handlePrint}>🖨 Imprimir</Button>
         </div>
       </div>
     </Modal>

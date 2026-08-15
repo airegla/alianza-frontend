@@ -1,23 +1,24 @@
-/* ==========================================================================
-   ARCHIVO: frontend/src/styles/StudentPortalPage.css
-   SISTEMA DE ESTILOS - PORTAL DEL ALUMNO (ALIANZA FRANCESA)
-   ========================================================================== */
+/**
+ * Nombre: StudentPortalPage.css
+ * Ruta relativa: frontend/src/styles/StudentPortalPage.css
+ * Descripción: Estilos para el Portal de Autogestión del Alumno, pestañas de navegación, indicadores KPI, grilla semanal de horarios y ficha personal.
+ */
 
 .student-portal.container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 24px;
-  background-color: #ffffff;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  background-color: var(--bg-card, #ffffff);
+  border-radius: var(--radius-lg, 8px);
+  border: 1px solid var(--border-color, #e2e8f0);
+  box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.1));
 }
 
 /* Solapas / Tabs Modernas Homogéneas */
 .student-tabs-bar {
   display: flex;
   gap: 0.5rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
   padding-bottom: 0.5rem;
   margin-bottom: 1.5rem;
   overflow-x: auto;
@@ -42,7 +43,7 @@
 }
 
 .student-tab-btn.active {
-  background-color: #0f172a;
+  background-color: var(--color-primary, #0f172a);
   color: #38bdf8;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   font-weight: 700;
@@ -57,9 +58,9 @@
 }
 
 .kpi-card-portal {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background-color: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 8px);
   padding: 16px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
@@ -68,14 +69,14 @@
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--text-muted, #64748b);
   letter-spacing: 0.025em;
 }
 
 .kpi-card-value {
   font-size: 1.5rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--color-primary, #0f172a);
   margin-top: 4px;
 }
 
@@ -96,8 +97,8 @@
 
 .day-column-card {
   background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 8px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -105,7 +106,7 @@
 }
 
 .day-column-header {
-  background-color: #0f172a;
+  background-color: var(--color-primary, #0f172a);
   color: #38bdf8;
   font-size: 0.8125rem;
   font-weight: 700;
@@ -126,8 +127,8 @@
 /* Formulario Ficha Alumno */
 .profile-card {
   background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 8px);
   padding: 20px;
 }
 

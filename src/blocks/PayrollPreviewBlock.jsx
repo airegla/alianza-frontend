@@ -1,38 +1,54 @@
+/**
+ * Nombre: PayrollPreviewBlock.jsx
+ * Ruta relativa: frontend/src/blocks/PayrollPreviewBlock.jsx
+ * Descripción: Bloque en línea para la previsualización de liquidaciones docentes con opciones para guardar borrador o aprobar.
+ */
+
 import React from 'react';
 import { formatCurrency } from '../utils/formatters';
 import { Table } from '../ui/Table';
 import { Button } from '../ui/Button';
+import { TwoCol } from '../ui/FormLayout';
 
 export function PayrollPreviewBlock({ previewData, onConfirm, isLoading }) {
   if (!previewData) return null;
 
   const columns = [
-    { key: 'concept', label: 'Concepto / Asignación', render: (r) => <strong>{r.concept}</strong> },
+    { 
+      key: 'concept', 
+      label: 'Concepto / Asignación', 
+      render: (r) => <strong style={{ color: '#0f172a' }}>{r.concept}</strong> 
+    },
     {
       key: 'collectedAmount',
       label: 'Cobrado Real ($)',
-      render: (r) =>
+      align: 'right',
+      render: (r) => (
         r.collectedAmount != null ? (
-          <span className="font-mono">{formatCurrency(r.collectedAmount)}</span>
+          <span style={{ fontFamily: 'monospace' }}>{formatCurrency(r.collectedAmount)}</span>
         ) : (
           '-'
-        ),
+        )
+      ),
     },
     {
       key: 'percentage',
       label: '% Aplicado',
-      render: (r) => (r.percentage != null ? `${r.percentage}%` : '-'),
+      align: 'right',
+      render: (r) => (r.percentage != null ? <span style={{ fontFamily: 'monospace' }}>{r.percentage}%</span> : '-'),
     },
     {
       key: 'hours',
       label: 'Horas',
-      render: (r) => (r.hours != null ? `${r.hours} hs` : '-'),
+      align: 'right',
+      render: (r) => (r.hours != null ? <span style={{ fontFamily: 'monospace' }}>{r.hours} hs</span> : '-'),
     },
     {
       key: 'subtotal',
       label: 'Subtotal ($)',
+      align: 'right',
       render: (r) => (
-        <span className={`font-mono font-bold ${Number(r.subtotal) < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+        <span style={{ fontFamily: 'monospace', fontWeight: 800, color: Number(r.subtotal) < 0 ? '#e11d48' : '#059669' }}>
           {formatCurrency(r.subtotal)}
         </span>
       ),
@@ -40,30 +56,39 @@ export function PayrollPreviewBlock({ previewData, onConfirm, isLoading }) {
   ];
 
   return (
-    <div className="payroll-card space-y-4 border-2 border-sky-200 bg-sky-50/30">
-      <div className="flex flex-wrap justify-between items-center border-b border-sky-200 pb-3 gap-2">
+    <div style={{ border: '2px solid #7dd3fc', background: '#f0f9ff', padding: '16px', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <TwoCol>
         <div>
-          <span className="text-xs font-bold uppercase text-sky-700 tracking-wide">Borrador / Previsualización</span>
-          <h3 className="text-base font-bold text-slate-900">
+          <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#0369a1', letterSpacing: '0.05em' }}>
+            Previsualización de Liquidación
+          </span>
+          <h3 style={{ margin: '2px 0 0 0', fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
             Docente: {previewData.teacher?.lastName}, {previewData.teacher?.firstName}
           </h3>
-          <p className="text-xs text-slate-600">
-            Período: {String(previewData.periodMonth).padStart(2, '0')}/{previewData.periodYear} — Modalidad:{' '}
-            <strong>{previewData.type === 'REGULAR' ? 'Ordinaria (Cobranza Efectiva)' : 'Receso Estival / Invernal'}</strong>
+          <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#475569' }}>
+            Período: <strong style={{ fontFamily: 'monospace' }}>{String(previewData.periodMonth).padStart(2, '0')}/{previewData.periodYear}</strong> — Modalidad:{' '}
+            <strong>{previewData.type === 'REGULAR' ? 'Ordinaria (Cobranza Efectiva)' : 'Receso (Tarifa por Hora)'}</strong>
           </p>
         </div>
 
-        <div className="text-right bg-white p-2.5 rounded-lg border border-sky-200 shadow-sm">
-          <span className="text-[10px] text-slate-500 uppercase font-bold block">Total Neto a Liquidar</span>
-          <div className="text-xl font-mono font-black text-emerald-700">{formatCurrency(previewData.netAmount)}</div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+          <div style={{ background: '#fff', padding: '10px 14px', borderRadius: '10px', border: '1px solid #bae6fd', textAlign: 'right' }}>
+            <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Neto</span>
+            <div style={{ fontSize: '20px', fontFamily: 'monospace', fontWeight: 900, color: '#059669' }}>
+              {formatCurrency(previewData.netAmount)}
+            </div>
+          </div>
         </div>
-      </div>
+      </TwoCol>
 
       <Table columns={columns} data={previewData.details || []} />
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-sky-200">
-        <Button variant="primary" onClick={onConfirm} disabled={isLoading}>
-          {isLoading ? 'Guardando...' : '🔒 Aprobar y Emitir Liquidación Definitiva'}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #bae6fd', paddingTop: '12px' }}>
+        <Button variant="outline" onClick={() => onConfirm('DRAFT')} isLoading={isLoading}>
+          💾 Guardar como Borrador
+        </Button>
+        <Button variant="primary" onClick={() => onConfirm('APPROVED')} isLoading={isLoading}>
+          ✔ Aprobar Liquidación
         </Button>
       </div>
     </div>

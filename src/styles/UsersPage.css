@@ -1,0 +1,130 @@
+/**
+ * Nombre: UsersPage.css
+ * Ruta relativa: frontend/src/pages/UsersPage.css
+ * Descripción: Estilos encapsulados para la página de gestión de usuarios y socios.
+ */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-size: 0.75rem;
+  color: #1e293b;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .header {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.subtitle {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin: 0.125rem 0 0 0;
+}
+
+.filtersBar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .filtersBar {
+    flex-direction: row;
+  }
+}
+
+.searchWrapper {
+  flex: 1 1 0%;
+  width: 100%;
+}
+
+.selectWrapper {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .selectWrapper {
+    width: 16rem;
+  }
+}
+
+.selectInput {
+  width: 100%;
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.15s ease-in-out;
+}
+
+.selectInput:focus {
+  border-color: #0284c7;
+}
+
+.actionsCell {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.badgeGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.paginationBar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+@media (min-width: 640px) {
+  .paginationBar {
+    flex-direction: row;
+  }
+}
+
+.paginationInfo {
+  color: #475569;
+}
+
+.paginationInfo strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #0f172a;
+}
+
+.paginationControls {
+  display: flex;
+  gap: 0.5rem;
+}

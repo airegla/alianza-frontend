@@ -64,14 +64,15 @@ export default function App() {
               }
             />
 
-            <Route
-              path="/academic"
-              element={
-                <ProtectedRoute allowedRoles={['ADMIN', 'PROFESOR']}>
-                  <AcademicPage />
-                </ProtectedRoute>
-              }
-            />
+// Antes: ['ADMIN','PROFESOR']
+<Route
+  path="/academic"
+  element={
+    <ProtectedRoute allowedRoles={['ADMIN']}>
+      <AcademicPage />
+    </ProtectedRoute>
+  }
+/>
 
             <Route
               path="/rooms"

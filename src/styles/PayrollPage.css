@@ -1,7 +1,8 @@
-/* ==========================================================================
-   ARCHIVO: frontend/src/styles/PayrollPage.css
-   SISTEMA DE ESTILOS - MÓDULO DE LIQUIDACIÓN DOCENTE (ALIANZA FRANCESA)
-   ========================================================================== */
+/**
+ * Nombre: PayrollPage.css
+ * Ruta relativa: frontend/src/styles/PayrollPage.css
+ * Descripción: Estilos para el módulo de liquidación docente, KPIs de haberes, simuladores y soporte de impresión de recibos de sueldo.
+ */
 
 .payroll-page {
   padding-bottom: 2.5rem;
@@ -16,26 +17,27 @@
 }
 
 .payroll-kpi-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.75rem;
+  background-color: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 0.75rem);
   padding: 1rem;
   display: flex;
   flex-direction: column;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .payroll-kpi-label {
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--text-muted, #64748b);
   letter-spacing: 0.025em;
 }
 
 .payroll-kpi-value {
   font-size: 1.5rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--color-primary, #0f172a);
   margin-top: 0.25rem;
   font-family: monospace;
 }
@@ -46,9 +48,9 @@
 
 /* Tarjeta y formulario de simulación */
 .payroll-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.75rem;
+  background-color: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-lg, 0.75rem);
   padding: 1.25rem;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
@@ -56,13 +58,13 @@
 .payroll-card-title {
   font-size: 1rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-primary, #0f172a);
   margin-bottom: 0.25rem;
 }
 
 .payroll-card-subtitle {
   font-size: 0.8125rem;
-  color: #64748b;
+  color: var(--text-muted, #64748b);
 }
 
 /* Estilos de Impresión para Recibo Oficial */

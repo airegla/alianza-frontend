@@ -1,113 +1,61 @@
+/**
+ * Nombre: PayrollDetailModal.jsx
+ * Ruta relativa: frontend/src/blocks/PayrollDetailModal.jsx
+ * Descripción: Modal de detalle de liquidación docente con desglose técnico y botón para aprobar borradores.
+ */
+
 import React from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { Table } from '../ui/Table';
 import { Badge } from '../ui/Badge';
-import { formatCurrency } from '../utils/formatters';
+import { TwoCol, FormSection } from '../ui/FormLayout';
+import { formatCurrency, formatDate } from '../utils/formatters';
 
-export default function PayrollDetailModal({ isOpen, onClose, payroll }) {
+export default function PayrollDetailModal({ isOpen, onClose, payroll, onApprove, isLoading }) {
   if (!payroll) return null;
 
-  const handlePrint = () => {
-    window.print();
-  };
+  const detailColumns = [
+    { key: 'concept', label: 'Concepto / Ítem', render: (d) => <strong>{d.concept}</strong> },
+    { key: 'collectedAmount', label: 'Recaudación ($)', align: 'right', render: (d) => (d.collectedAmount != null ? <span style={{ fontFamily: 'monospace' }}>{formatCurrency(d.collectedAmount)}</span> : '-') },
+    { key: 'percentage', label: '% Aplicado', align: 'right', render: (d) => (d.percentage != null ? `${d.percentage}%` : '-') },
+    { key: 'hours', label: 'Horas', align: 'right', render: (d) => (d.hours != null ? <span style={{ fontFamily: 'monospace' }}>{d.hours} hs</span> : '-') },
+    { key: 'subtotal', label: 'Subtotal ($)', align: 'right', render: (d) => <strong style={{ fontFamily: 'monospace', color: Number(d.subtotal) < 0 ? '#e11d48' : '#059669' }}>{formatCurrency(d.subtotal)}</strong> },
+  ];
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={`Recibo de Liquidación - ${String(payroll.periodMonth).padStart(2, '0')}/${payroll.periodYear}`}
-    >
-      <div className="printable-payroll-receipt flex flex-col gap-4 text-slate-800">
-        {/* Encabezado Institucional */}
-        <div className="bg-slate-900 text-white p-4 rounded-lg space-y-3">
-          <div className="flex justify-between items-start border-b border-slate-800 pb-2">
+    <Modal isOpen={isOpen} onClose={onClose} title={`Liquidación #${payroll.id} — ${payroll.teacher?.lastName}, ${payroll.teacher?.firstName}`} size="lg">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '12px' }}>
+        <FormSection title="Resumen General" icon="📄">
+          <TwoCol>
             <div>
-              <h4 className="font-bold text-sky-400 text-base">Alianza Francesa Reconquista</h4>
-              <p className="text-xs text-slate-300">Liquidación Oficial de Honorarios Docentes</p>
+              <div>Docente: <strong>{payroll.teacher?.lastName}, {payroll.teacher?.firstName}</strong> (DNI: {payroll.teacher?.dni || 'S/D'})</div>
+              <div>Período: <strong style={{ fontFamily: 'monospace' }}>{String(payroll.periodMonth).padStart(2, '0')}/{payroll.periodYear}</strong> | Modalidad: <strong>{payroll.type === 'REGULAR' ? 'Ordinaria' : 'Receso'}</strong></div>
+              <div style={{ marginTop: '4px' }}>
+                Estado: {' '}
+                <Badge variant={payroll.status === 'PAID' ? 'success' : payroll.status === 'APPROVED' ? 'info' : 'warning'} showDot>
+                  {payroll.status === 'PAID' ? 'PAGADA' : payroll.status === 'APPROVED' ? 'APROBADA' : 'BORRADOR'}
+                </Badge>
+              </div>
             </div>
-            <Badge variant={payroll.status === 'APPROVED' ? 'success' : 'warning'}>
-              {payroll.status === 'APPROVED' ? 'APROBADO / OFICIAL' : 'BORRADOR'}
-            </Badge>
-          </div>
+            <div style={{ textAlign: 'right', background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              <span style={{ fontSize: '10px', textTransform: 'uppercase', color: '#64748b', fontWeight: 700 }}>Monto Neto Final</span>
+              <div style={{ fontSize: '20px', fontWeight: 900, fontFamily: 'monospace', color: '#059669' }}>{formatCurrency(payroll.netAmount)}</div>
+            </div>
+          </TwoCol>
+        </FormSection>
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <span className="text-slate-400">Docente:</span>{' '}
-              <strong>
-                {payroll.teacher?.lastName}, {payroll.teacher?.firstName}
-              </strong>
-            </div>
-            <div>
-              <span className="text-slate-400">DNI:</span> <strong>{payroll.teacher?.dni || '-'}</strong>
-            </div>
-            <div>
-              <span className="text-slate-400">Período Liquidado:</span>{' '}
-              <strong>
-                {String(payroll.periodMonth).padStart(2, '0')}/{payroll.periodYear}
-              </strong>
-            </div>
-            <div>
-              <span className="text-slate-400">Modalidad:</span>{' '}
-              <strong>{payroll.type === 'REGULAR' ? 'Ordinaria (Cobranza Efectiva)' : 'Receso (Carga Horaria)'}</strong>
-            </div>
-          </div>
-        </div>
+        <FormSection title="Desglose de Conceptos" icon="📊">
+          <Table columns={detailColumns} data={payroll.details || []} emptyMessage="Sin conceptos asociados." />
+        </FormSection>
 
-        {/* Tabla Desglose de Conceptos */}
-        <div className="border border-slate-200 rounded-lg p-3 space-y-2 text-xs bg-slate-50">
-          <h5 className="font-bold text-slate-900 border-b pb-1 text-xs uppercase tracking-wider">
-            Desglose de Conceptos Liquidados
-          </h5>
-
-          {payroll.details && payroll.details.length > 0 ? (
-            <div className="divide-y divide-slate-200">
-              {payroll.details.map((item, idx) => (
-                <div key={idx} className="flex justify-between items-center py-2">
-                  <div className="flex flex-col pr-2">
-                    <span className="font-semibold text-slate-800">{item.concept}</span>
-                    {item.collectedAmount != null && (
-                      <span className="text-[11px] text-slate-500">
-                        Base Cobrada: {formatCurrency(item.collectedAmount)} | Comisión: {item.percentage}%
-                      </span>
-                    )}
-                    {item.hours != null && (
-                      <span className="text-[11px] text-slate-500">
-                        Horas: {item.hours} hs {item.rate != null ? `| Valor Hora: ${formatCurrency(item.rate)}` : ''}
-                      </span>
-                    )}
-                  </div>
-                  <span
-                    className={`font-mono font-bold text-sm text-right ${
-                      Number(item.subtotal) < 0 ? 'text-rose-600' : 'text-slate-900'
-                    }`}
-                  >
-                    {formatCurrency(item.subtotal)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-slate-400 py-3 text-center italic">Sin conceptos registrados</div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+          <Button variant="outline" onClick={onClose}>Cerrar</Button>
+          {payroll.status === 'DRAFT' && onApprove && (
+            <Button variant="primary" onClick={() => onApprove(payroll)} isLoading={isLoading}>
+              ✔ Aprobar Liquidación
+            </Button>
           )}
-
-          {/* Resumen Total */}
-          <div className="flex justify-between items-center text-slate-900 font-bold text-sm pt-3 border-t-2 border-slate-300">
-            <span>TOTAL NETO LIQUIDADO:</span>
-            <span className="text-emerald-700 font-mono text-lg">{formatCurrency(payroll.netAmount)}</span>
-          </div>
-        </div>
-
-        {/* Pie y Acciones */}
-        <div className="flex justify-between items-center pt-2 border-t border-slate-200 no-print">
-          <span className="text-[11px] text-slate-500">Comprobante generado por Sistema de Gestión Institucional</span>
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={onClose}>
-              Cerrar
-            </Button>
-            <Button variant="primary" onClick={handlePrint}>
-              🖨️ Imprimir Recibo
-            </Button>
-          </div>
         </div>
       </div>
     </Modal>

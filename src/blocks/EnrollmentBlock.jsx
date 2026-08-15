@@ -1,376 +1,306 @@
-import React, { useState, useEffect, useMemo } from 'react';
+/**
+ * Nombre: EnrollmentBlock.jsx
+ * Ruta relativa: frontend/src/blocks/EnrollmentBlock.jsx
+ * Descripción: Bloque de inscripciones con buscador autocompletado de alumnos con debouncing y gestión de comisiones.
+ */
+
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { getUsers } from '../api/userApi';
 import { getCommissions } from '../api/academicApi';
 import { getEnrollments, createEnrollment, deleteEnrollment } from '../api/financeApi';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import { Table } from '../ui/Table';
 import { Badge } from '../ui/Badge';
-import { Modal } from '../ui/Modal';
-import { formatDate } from '../utils/formatters';
+import { TwoCol, OneLine, FormSection } from '../ui/FormLayout';
 
 export default function EnrollmentBlock() {
-  const [users, setUsers] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [studentSearchInput, setStudentSearchInput] = useState('');
+  const [isSearchingStudents, setIsSearchingStudents] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+
   const [commissions, setCommissions] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(false);
-
-  // Modal y Formulario
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedStudentId, setSelectedStudentId] = useState('');
+  const [search, setSearch] = useState('');
   const [selectedCommissionId, setSelectedCommissionId] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState(null);
 
-  // Buscador, Filtro por Comisión y Paginación
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedFilterCommissionId, setSelectedFilterCommissionId] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const dropdownRef = useRef(null);
 
   useEffect(() => {
-    loadInitialData();
+    fetchInitial();
   }, []);
 
-  const loadInitialData = async () => {
+  // Carga inicial de comisiones e inscripciones
+  const fetchInitial = async () => {
     setLoading(true);
     try {
-      const [uRes, cRes, eRes] = await Promise.all([
-        getUsers({ limit: 300 }),
-        getCommissions(),
-        getEnrollments(),
+      const [commsRes, enrollRes] = await Promise.all([
+        getCommissions().catch(() => []),
+        getEnrollments().catch(() => []),
       ]);
-
-      const userList = Array.isArray(uRes?.data) ? uRes.data : Array.isArray(uRes) ? uRes : [];
-      setUsers(userList);
-
-      const commList = Array.isArray(cRes) ? cRes : cRes?.data || [];
-      setCommissions(commList);
-
-      const enrList = Array.isArray(eRes?.data) ? eRes.data : Array.isArray(eRes) ? eRes : [];
-      setEnrollments(enrList);
-    } catch (err) {
-      console.error('Error al cargar datos de inscripciones:', err);
+      const cList = Array.isArray(commsRes) ? commsRes : commsRes?.data || [];
+      const eList = Array.isArray(enrollRes) ? enrollRes : enrollRes?.data || [];
+      setCommissions(cList);
+      setEnrollments(eList);
+      if (cList.length > 0) setSelectedCommissionId(String(cList[0].id));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleOpenModal = () => {
-    setFormError(null);
-    if (users.length > 0) setSelectedStudentId(String(users[0].id));
-    if (commissions.length > 0) setSelectedCommissionId(String(commissions[0].id));
-    setIsModalOpen(true);
+  // Debounce para búsqueda de estudiantes vía API
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      setIsSearchingStudents(true);
+      try {
+        const res = await getUsers({
+          role: 'ESTUDIANTE',
+          search: studentSearchInput.trim(),
+          limit: 30,
+        });
+        const list = res?.data || (Array.isArray(res) ? res : []);
+        setStudents(list);
+      } catch (err) {
+        console.error('Error al buscar estudiantes:', err);
+      } finally {
+        setIsSearchingStudents(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [studentSearchInput]);
+
+  // Cerrar desplegable al hacer clic fuera del componente
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredEnrollments = useMemo(() => {
+    if (!search.trim()) return enrollments;
+    const term = search.toLowerCase();
+    return enrollments.filter((e) => {
+      const studentName = `${e.student?.lastName || ''} ${e.student?.firstName || ''} ${e.student?.dni || ''}`.toLowerCase();
+      const commName = `${e.commission?.name || ''} ${e.commission?.course?.name || ''}`.toLowerCase();
+      return studentName.includes(term) || commName.includes(term);
+    });
+  }, [enrollments, search]);
+
+  const handleSelectStudent = (student) => {
+    setSelectedStudent(student);
+    setIsDropdownOpen(false);
+    setStudentSearchInput('');
   };
 
-  const handleEnrollSubmit = async (e) => {
+  const handleClearStudent = () => {
+    setSelectedStudent(null);
+    setStudentSearchInput('');
+  };
+
+  const handleEnroll = async (e) => {
     e.preventDefault();
-    if (!selectedStudentId || !selectedCommissionId) {
-      return setFormError('Por favor seleccioná un alumno y una comisión.');
+    if (!selectedStudent || !selectedCommissionId) {
+      return alert('Seleccioná alumno y comisión');
     }
 
     setSubmitting(true);
-    setFormError(null);
     try {
       await createEnrollment({
-        studentId: Number(selectedStudentId),
+        studentId: Number(selectedStudent.id),
         commissionId: Number(selectedCommissionId),
       });
-
-      alert('¡Alumno inscripto en la comisión con éxito!');
-      setIsModalOpen(false);
-
-      // Recargar lista
-      const updated = await getEnrollments();
-      setEnrollments(Array.isArray(updated?.data) ? updated.data : updated || []);
+      const enrollRes = await getEnrollments().catch(() => []);
+      setEnrollments(Array.isArray(enrollRes) ? enrollRes : enrollRes?.data || []);
+      handleClearStudent();
     } catch (err) {
-      setFormError(err.response?.data?.message || 'Error al inscribir alumno.');
+      alert(err.response?.data?.message || 'Error al inscribir');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDeleteEnrollment = async (id, studentName, courseName) => {
-    if (window.confirm(`¿Dar de baja la inscripción de ${studentName} en ${courseName}?`)) {
-      try {
-        await deleteEnrollment(id);
-        alert('Inscripción dada de baja correctamente.');
-        const updated = await getEnrollments();
-        setEnrollments(Array.isArray(updated?.data) ? updated.data : updated || []);
-      } catch (err) {
-        alert('Error al dar de baja.');
-      }
+  const handleDelete = async (id) => {
+    if (!window.confirm('¿Eliminar inscripción?')) return;
+    try {
+      await deleteEnrollment(id);
+      setEnrollments((prev) => prev.filter((en) => en.id !== id));
+    } catch {
+      alert('Error al eliminar');
     }
   };
-
-  // COMBINACIÓN DE FILTROS: Buscador Texto + Comisión Seleccionada
-  const filteredEnrollments = useMemo(() => {
-    return enrollments.filter((r) => {
-      // 1. Filtro por comisión específica
-      if (
-        selectedFilterCommissionId &&
-        String(r.commission?.id) !== String(selectedFilterCommissionId)
-      ) {
-        return false;
-      }
-
-      // 2. Filtro por término de búsqueda (Alumno, DNI, Curso, Código)
-      if (searchTerm.trim()) {
-        const term = searchTerm.toLowerCase();
-        const studentName = `${r.student?.lastName || ''} ${r.student?.firstName || ''}`.toLowerCase();
-        const dni = (r.student?.dni || '').toLowerCase();
-        const courseCode = (r.commission?.course?.code || '').toLowerCase();
-        const courseName = (r.commission?.course?.name || '').toLowerCase();
-        const commName = (r.commission?.name || '').toLowerCase();
-
-        return (
-          studentName.includes(term) ||
-          dni.includes(term) ||
-          courseCode.includes(term) ||
-          courseName.includes(term) ||
-          commName.includes(term)
-        );
-      }
-
-      return true;
-    });
-  }, [enrollments, searchTerm, selectedFilterCommissionId]);
-
-  // EXPORTACIÓN A CSV
-  const handleExportCSV = () => {
-    if (filteredEnrollments.length === 0) {
-      return alert('No hay registros de inscripciones para exportar.');
-    }
-
-    const headers = [
-      'Apellido',
-      'Nombre',
-      'DNI',
-      'Email',
-      'Código Curso',
-      'Curso',
-      'Comisión',
-      'Fecha Inscripción',
-      'Estado',
-    ];
-
-    const rows = filteredEnrollments.map((r) => [
-      `"${r.student?.lastName || ''}"`,
-      `"${r.student?.firstName || ''}"`,
-      `"${r.student?.dni || ''}"`,
-      `"${r.student?.email || ''}"`,
-      `"${r.commission?.course?.code || ''}"`,
-      `"${r.commission?.course?.name || ''}"`,
-      `"${r.commission?.name || ''}"`,
-      `"${formatDate(r.createdAt)}"`,
-      `"${r.status || 'ACTIVA'}"`,
-    ]);
-
-    // Encabezado BOM para correcta codificación de caracteres en Excel (\uFEFF)
-    const csvContent =
-      '\uFEFF' + [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute(
-      'download',
-      `Inscripciones_Alianza_Francesa_${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  // Paginación
-  const totalPages = Math.ceil(filteredEnrollments.length / pageSize) || 1;
-
-  const paginatedEnrollments = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredEnrollments.slice(start, start + pageSize);
-  }, [filteredEnrollments, currentPage, pageSize]);
-
-  // Reset a página 1 cuando cambia un filtro
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, selectedFilterCommissionId]);
 
   const columns = [
     {
       key: 'student',
-      label: 'Alumno / Estudiante',
-      render: (r) => (
-        <strong className="text-slate-900">
-          {r.student?.lastName}, {r.student?.firstName}
-        </strong>
+      label: 'Alumno',
+      render: (row) => (
+        <div>
+          <strong style={{ color: '#0f172a' }}>
+            {row.student?.lastName}, {row.student?.firstName}
+          </strong>
+          <div style={{ fontFamily: 'monospace', fontSize: '11px', color: '#64748b' }}>
+            DNI: {row.student?.dni || 'S/D'}
+          </div>
+        </div>
       ),
     },
-    { key: 'dni', label: 'DNI', render: (r) => r.student?.dni || '-' },
     {
-      key: 'course',
-      label: 'Curso / Comisión Asignada',
-      render: (r) => (
-        <span>
-          <strong className="text-sky-700">{r.commission?.course?.code}</strong> - {r.commission?.course?.name} ({r.commission?.name})
-        </span>
+      key: 'commission',
+      label: 'Comisión',
+      render: (row) => (
+        <div>
+          <span style={{ fontWeight: 700, color: '#0284c7' }}>
+            {row.commission?.course?.name || 'Curso'}
+          </span>
+          <div style={{ fontSize: '11px' }}>{row.commission?.name}</div>
+        </div>
       ),
     },
-    { key: 'createdAt', label: 'Fecha Inscripción', render: (r) => formatDate(r.createdAt) },
-    { key: 'status', label: 'Estado', render: (r) => <Badge variant="success">{r.status || 'ACTIVA'}</Badge> },
+    {
+      key: 'status',
+      label: 'Estado',
+      render: () => <Badge variant="success" showDot>Activo</Badge>,
+    },
     {
       key: 'actions',
       label: 'Acción',
-      render: (r) => (
-        <Button
-          size="sm"
-          variant="danger"
-          onClick={() => handleDeleteEnrollment(r.id, `${r.student?.lastName}, ${r.student?.firstName}`, r.commission?.course?.name)}
-        >
-          🚫 Dar de Baja
+      align: 'right',
+      render: (row) => (
+        <Button variant="danger" size="sm" onClick={() => handleDelete(row.id)}>
+          Borrar
         </Button>
       ),
     },
   ];
 
   return (
-    <div className="academic-card space-y-4">
-      {/* Encabezado con Botón de Modal */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-200 pb-3">
-        <div>
-          <h3 className="academic-card-title">Inscripción y Asignación de Comisiones</h3>
-          <p className="academic-card-subtitle">Gestión y registro de estudiantes inscriptos en comisiones activas.</p>
-        </div>
-        <Button variant="primary" onClick={handleOpenModal}>
-          ➕ Nueva Inscripción
-        </Button>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <FormSection title="Nueva Inscripción" icon="📌">
+        <form onSubmit={handleEnroll} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <TwoCol>
+            {/* Buscador de Alumno con Debounce y Autocompletado */}
+            <div ref={dropdownRef} style={{ position: 'relative' }}>
+              <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                Alumno (Estudiante)
+              </label>
 
-      {/* Barra de Filtros: Buscador + Filtro por Comisión + Exportación CSV */}
-      <div className="filters-bar flex flex-col md:flex-row gap-3 items-center">
-        <div className="search-wrapper flex-1 w-full">
-          <input
-            type="text"
-            placeholder="🔍 Buscar por alumno, DNI, código de curso, materia o comisión..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="text-input w-full"
-          />
-        </div>
+              {selectedStudent ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#f0f9ff', border: '1px solid #7dd3fc', borderRadius: '8px' }}>
+                  <div>
+                    <strong style={{ color: '#0369a1', fontSize: '13px' }}>
+                      {selectedStudent.lastName}, {selectedStudent.firstName}
+                    </strong>
+                    <span style={{ fontSize: '11px', color: '#0284c7', marginLeft: '8px', fontFamily: 'monospace' }}>
+                      (DNI: {selectedStudent.dni || 'S/D'})
+                    </span>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" onClick={handleClearStudent}>
+                    ✕ Cambiar
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <input
+                    type="text"
+                    placeholder="🔍 Escribí Nombre, Apellido o DNI para buscar..."
+                    value={studentSearchInput}
+                    onChange={(e) => {
+                      setStudentSearchInput(e.target.value);
+                      setIsDropdownOpen(true);
+                    }}
+                    onFocus={() => setIsDropdownOpen(true)}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 500 }}
+                  />
 
-        <div className="w-full md:w-64">
-          <select
-            value={selectedFilterCommissionId}
-            onChange={(e) => setSelectedFilterCommissionId(e.target.value)}
-            className="select-input w-full font-semibold"
-          >
-            <option value="">-- Todas las Comisiones --</option>
-            {commissions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.course?.code ? `${c.course.code} - ` : ''}{c.course?.name || ''} ({c.name})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <Button variant="secondary" onClick={handleExportCSV} className="w-full md:w-auto whitespace-nowrap">
-          📥 Exportar CSV
-        </Button>
-      </div>
-
-      {/* Tabla con resultados filtrados */}
-      <div className="space-y-2">
-        <Table
-          columns={columns}
-          data={paginatedEnrollments}
-          loading={loading}
-          emptyMessage={
-            searchTerm || selectedFilterCommissionId
-              ? 'No se encontraron inscripciones que coincidan con los filtros aplicados.'
-              : 'No hay alumnos inscriptos registrados actualmente.'
-          }
-        />
-      </div>
-
-      {/* Paginador */}
-      <div className="pagination-bar">
-        <span>
-          Mostrando {paginatedEnrollments.length} de {filteredEnrollments.length} inscripciones (Página {currentPage} de {totalPages})
-        </span>
-        <div className="pagination-controls">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-          >
-            ◀ Anterior
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={currentPage >= totalPages}
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Siguiente ▶
-          </Button>
-        </div>
-      </div>
-
-      {/* Modal de Nueva Inscripción */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="📌 Registrar Nueva Inscripción"
-      >
-        <form onSubmit={handleEnrollSubmit} className="user-form-space">
-          {formError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-md">
-              {formError}
+                  {isDropdownOpen && (
+                    <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50, marginTop: '4px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', maxHeight: '220px', overflowY: 'auto' }}>
+                      {isSearchingStudents ? (
+                        <div style={{ padding: '10px', textAlign: 'center', color: '#64748b', fontSize: '12px' }}>
+                          Buscando estudiantes...
+                        </div>
+                      ) : students.length > 0 ? (
+                        students.map((s) => (
+                          <div
+                            key={s.id}
+                            onClick={() => handleSelectStudent(s)}
+                            style={{ padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = '#f8fafc')}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = '#fff')}
+                          >
+                            <strong>{s.lastName}, {s.firstName}</strong>
+                            <span style={{ fontFamily: 'monospace', color: '#64748b', fontSize: '11px' }}>
+                              DNI: {s.dni || 'S/D'}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ padding: '10px', textAlign: 'center', color: '#94a3b8', fontSize: '12px' }}>
+                          No se encontraron alumnos
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
-          )}
 
-          <div className="input-group">
-            <label>Alumno / Estudiante</label>
-            <select
-              value={selectedStudentId}
-              onChange={(e) => setSelectedStudentId(e.target.value)}
-              className="select-input font-bold"
-              required
-            >
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.lastName}, {u.firstName} (DNI: {u.dni || 'S/D'})
-                </option>
-              ))}
-            </select>
-          </div>
+            {/* Selección de Comisión */}
+            <div>
+              <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                Comisión / Curso
+              </label>
+              <select
+                value={selectedCommissionId}
+                onChange={(e) => setSelectedCommissionId(e.target.value)}
+                style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 600, fontSize: '12px' }}
+              >
+                <option value="">-- Seleccione Comisión --</option>
+                {commissions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.course?.name || 'Curso'} - {c.name} ({c.quota} cupos)
+                  </option>
+                ))}
+              </select>
+            </div>
+          </TwoCol>
 
-          <div className="input-group">
-            <label>Comisión / Curso Destino</label>
-            <select
-              value={selectedCommissionId}
-              onChange={(e) => setSelectedCommissionId(e.target.value)}
-              className="select-input font-bold"
-              required
-            >
-              {commissions.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.course?.code} - {c.course?.name} ({c.name})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="modal-actions">
-            <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="primary" disabled={submitting}>
-              {submitting ? 'Guardando...' : '📌 Confirmar e Inscribir'}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+            <Button type="submit" variant="primary" isLoading={submitting}>
+              📌 Inscribir Alumno
             </Button>
           </div>
         </form>
-      </Modal>
+      </FormSection>
+
+      <FormSection title={`Inscripciones Registradas (${filteredEnrollments.length})`} icon="📚">
+        <OneLine>
+          <Input
+            placeholder="🔍 Buscar por alumno, DNI o comisión..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace', flex: '0 0 auto' }}>
+            {enrollments.length} total
+          </span>
+        </OneLine>
+        <div style={{ marginTop: '12px' }}>
+          <Table
+            columns={columns}
+            data={filteredEnrollments}
+            loading={loading}
+            emptyMessage="No hay inscripciones registradas."
+          />
+        </div>
+      </FormSection>
     </div>
   );
 }
