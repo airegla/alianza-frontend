@@ -4,125 +4,153 @@
  * Descripción: Hojas de estilo para el Módulo Financiero, navegación por solapas, tarjetas de resumen y formularios de parámetros.
  */
 
-.finance-page {
-  padding-bottom: 2.5rem;
-}
-
-/* Solapas / Tabs Principales y Secundarias */
-.finance-tabs-bar {
+.finance-page-container {
   display: flex;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
-  padding-bottom: 0.5rem;
-  margin-bottom: 1.25rem;
-  overflow-x: auto;
-  scroll-behavior: smooth;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.finance-tabs-bar.subtabs {
-  border-bottom: 1px dashed #cbd5e1;
-  margin-bottom: 1rem;
+.finance-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
 }
 
-.finance-tab-btn {
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: 0.5rem;
-  color: #475569;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.finance-tab-btn:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
-}
-
-.finance-tab-btn.active {
-  background-color: var(--color-primary, #0f172a);
-  color: #38bdf8;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  font-weight: 700;
-}
-
-/* Tarjetas y Contenedores */
-.finance-card {
-  background-color: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-lg, 0.75rem);
-  padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.finance-card-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--color-primary, #0f172a);
-  margin-bottom: 0.25rem;
-}
-
-.finance-card-subtitle {
-  font-size: 0.8125rem;
+.finance-subtitle {
+  margin: 0;
+  font-size: 12px;
   color: var(--text-muted, #64748b);
 }
 
-/* Formulario de Ventanilla y Parámetros */
-.form-section-card {
-  background-color: #f8fafc;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: 0.625rem;
-  padding: 1rem;
-  margin-bottom: 1rem;
+.finance-params-btn {
+  margin-left: auto;
 }
 
-.form-section-header {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
+.finance-tab-chip {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+  background-color: #ffffff;
   color: #334155;
-  margin-bottom: 0.75rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.params-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1rem;
+.finance-tab-chip:hover {
+  background-color: #f8fafc;
 }
 
-/* Resumen Final de Recibo */
-.receipt-summary-box {
-  background-color: var(--color-primary, #0f172a);
-  color: #ffffff;
-  border-radius: 0.625rem;
-  padding: 1rem 1.25rem;
+.finance-tab-chip.active {
+  background-color: #0f172a;
+  color: #38bdf8;
+}
+
+.finance-subtabs-bar {
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  padding-bottom: 12px;
+}
+
+.finance-subtab-chip {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+  background-color: #ffffff;
+  color: #334155;
+  font-weight: 700;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.finance-subtab-chip:hover {
+  background-color: #f8fafc;
+}
+
+.finance-subtab-chip.active {
+  background-color: #0f172a;
+  color: #38bdf8;
+}
+
+.finance-section-gap {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 14px;
 }
 
-.receipt-summary-line {
+.finance-receipt-search-bar {
+  margin-bottom: 12px;
+}
+
+.finance-receipt-count {
+  font-size: 11px;
+  color: var(--text-muted, #64748b);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  flex: 0 0 auto;
+}
+
+.finance-actions-cell {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.finance-pagination-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.875rem;
+  margin-top: 12px;
+  font-size: 12px;
 }
 
-.receipt-summary-line.total {
-  border-top: 1px solid #334155;
-  padding-top: 0.5rem;
-  margin-top: 0.25rem;
-  font-size: 1.125rem;
-  font-weight: 800;
-  color: #34d399;
+.finance-pagination-info {
+  color: var(--text-muted, #64748b);
+}
+
+.finance-pagination-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.finance-rollback-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.finance-rollback-text {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.finance-rollback-list {
+  font-size: 12px;
+  color: var(--text-muted, #64748b);
+  padding-left: 20px;
+  margin: 0;
+}
+
+.finance-rollback-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.text-mono-bold {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+}
+
+.text-mono-success {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #059669;
+  font-weight: 700;
 }

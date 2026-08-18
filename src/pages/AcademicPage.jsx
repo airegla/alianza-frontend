@@ -16,6 +16,7 @@ import CourseFormModal from '../blocks/CourseFormModal';
 import RoomFormModal from '../blocks/RoomFormModal';
 import DetailViewModal from '../blocks/DetailViewModal';
 import EnrollmentBlock from '../blocks/EnrollmentBlock';
+import '../styles/AcademicPage.css';
 
 const DAYS_MAP = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 7: 'Domingo' };
 
@@ -114,14 +115,14 @@ export default function AcademicPage() {
           if (row.dayOfWeek && row.startTime) {
             return `${DAYS_MAP[row.dayOfWeek] || ''} ${row.startTime} - ${row.endTime} hs`;
           }
-          return <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>Sin turnos</span>;
+          return <span className="academic-empty-text">Sin turnos</span>;
         }
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '11px' }}>
+          <div className="academic-schedules-list">
             {list.map((sch, idx) => (
               <span key={sch.id || idx}>
                 🗓 <strong>{DAYS_MAP[sch.dayOfWeek]}</strong> {sch.startTime} - {sch.endTime} hs
-                {sch.room?.name && <span style={{ color: '#64748b' }}> ({sch.room.name})</span>}
+                {sch.room?.name && <span className="text-muted-sm"> ({sch.room.name})</span>}
               </span>
             ))}
           </div>
@@ -129,7 +130,7 @@ export default function AcademicPage() {
       } 
     },
     { key: 'quota', label: 'Cupo', render: (row) => <Badge variant="info">{row.quota} alumnos</Badge> },
-    { key: 'actions', label: 'Acciones', align: 'right', render: (row) => <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}><Button variant="outline" size="sm" onClick={() => handleView(row)}>Ver</Button><Button variant="outline" size="sm" onClick={() => handleEdit(row)}>Editar</Button><Button variant="danger" size="sm" onClick={() => handleDelete(row.id)}>Borrar</Button></div> },
+    { key: 'actions', label: 'Acciones', align: 'right', render: (row) => <div className="academic-actions-cell"><Button variant="outline" size="sm" onClick={() => handleView(row)}>Ver</Button><Button variant="outline" size="sm" onClick={() => handleEdit(row)}>Editar</Button><Button variant="danger" size="sm" onClick={() => handleDelete(row.id)}>Borrar</Button></div> },
   ];
 
   const courseColumns = [
@@ -137,25 +138,25 @@ export default function AcademicPage() {
     { key: 'name', label: 'Nombre' }, 
     { key: 'description', label: 'Descripción' },
     { key: 'commissionsCount', label: 'Comisiones', render: (row) => <Badge variant="gray">{row.commissions?.length || 0}</Badge> },
-    { key: 'actions', label: 'Acciones', align: 'right', render: (row) => <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}><Button variant="outline" size="sm" onClick={() => handleView(row)}>Ver</Button><Button variant="outline" size="sm" onClick={() => handleEdit(row)}>Editar</Button><Button variant="danger" size="sm" onClick={() => handleDelete(row.id)}>Borrar</Button></div> },
+    { key: 'actions', label: 'Acciones', align: 'right', render: (row) => <div className="academic-actions-cell"><Button variant="outline" size="sm" onClick={() => handleView(row)}>Ver</Button><Button variant="outline" size="sm" onClick={() => handleEdit(row)}>Editar</Button><Button variant="danger" size="sm" onClick={() => handleDelete(row.id)}>Borrar</Button></div> },
   ];
 
   const roomColumns = [
     { key: 'name', label: 'Nombre Aula' }, 
     { key: 'capacity', label: 'Capacidad', render: (row) => `${row.capacity} asientos` },
     { key: 'active', label: 'Estado', render: (row) => <Badge variant={row.active ? 'success' : 'warning'} showDot>{row.active ? 'Disponible' : 'Inactiva'}</Badge> },
-    { key: 'actions', label: 'Acciones', align: 'right', render: (row) => <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}><Button variant="outline" size="sm" onClick={() => handleView(row)}>Ver</Button><Button variant="outline" size="sm" onClick={() => handleEdit(row)}>Editar</Button><Button variant="danger" size="sm" onClick={() => handleDelete(row.id)}>Borrar</Button></div> },
+    { key: 'actions', label: 'Acciones', align: 'right', render: (row) => <div className="academic-actions-cell"><Button variant="outline" size="sm" onClick={() => handleView(row)}>Ver</Button><Button variant="outline" size="sm" onClick={() => handleEdit(row)}>Editar</Button><Button variant="danger" size="sm" onClick={() => handleDelete(row.id)}>Borrar</Button></div> },
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="academic-page-container">
       <OneLine>
         <div>
-          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Gestión Académica</h2>
-          <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Cursos, Comisiones, Aulas e Inscripciones</p>
+          <h2 className="academic-title">Gestión Académica</h2>
+          <p className="academic-subtitle">Cursos, Comisiones, Aulas e Inscripciones</p>
         </div>
         {activeTab !== 'enrollments' && (
-          <Button variant="primary" onClick={handleOpenCreate} style={{ marginLeft: 'auto' }}>
+          <Button variant="primary" onClick={handleOpenCreate} className="academic-create-btn">
             {activeTab === 'commissions' ? '+ Nueva Comisión' : activeTab === 'courses' ? '+ Nuevo Curso' : '+ Nueva Aula'}
           </Button>
         )}
@@ -171,17 +172,7 @@ export default function AcademicPage() {
           <button 
             key={t.k} 
             onClick={() => setActiveTab(t.k)} 
-            style={{ 
-              flex: '0 0 auto', 
-              padding: '8px 14px', 
-              borderRadius: '999px', 
-              border: '1px solid #cbd5e1', 
-              background: activeTab === t.k ? '#0f172a' : '#fff', 
-              color: activeTab === t.k ? '#38bdf8' : '#334155', 
-              fontWeight: 700, 
-              fontSize: '12px',
-              cursor: 'pointer'
-            }}
+            className={`academic-tab-chip ${activeTab === t.k ? 'active' : ''}`}
           >
             {t.l}
           </button>

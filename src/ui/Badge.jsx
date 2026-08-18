@@ -20,8 +20,8 @@ export const Badge = ({ children, variant='info', size='md', showDot=false, clas
   const v = styles[variant]||styles.info;
   const s = sizes[size]||sizes.md;
   return (
-    <span style={{ display:'inline-flex', alignItems:'center', gap:'6px', fontWeight:700, borderRadius:'999px', border:`1px solid ${v.border}`, background:v.bg, color:v.color, ...s, ...style }} className={className} {...props}>
-      {showDot && <span style={{ width:'6px', height:'6px', borderRadius:'50%', background:v.dot, flexShrink:0 }} />}
+    <span style={{ border:`1px solid ${v.border}`, background:v.bg, color:v.color, ...s, ...style }} className={`ui-badge ${className}`} {...props}>
+      {showDot && <span className="ui-badge-dot" style={{ background:v.dot }} />}
       <span>{children}</span>
     </span>
   );

@@ -32,7 +32,7 @@ export default function PayrollDetailModal({ isOpen, onClose, payroll, onApprove
       key: 'collectedAmount', 
       label: 'Recaudación ($)', 
       align: 'right', 
-      render: (d) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0369a1' }}>{formatCurrency(Number(d.collectedAmount || 0))}</span> 
+      render: (d) => <span className="text-mono-bold-blue">{formatCurrency(Number(d.collectedAmount || 0))}</span>
     },
     { 
       key: 'percentage', 
@@ -44,26 +44,26 @@ export default function PayrollDetailModal({ isOpen, onClose, payroll, onApprove
       key: 'totalMonthTurns', 
       label: 'Turnos Mes', 
       align: 'center', 
-      render: (d) => <span style={{ fontFamily: 'monospace' }}>{Number(d.totalMonthTurns || 0)}</span> 
+      render: (d) => <span className="text-mono">{Number(d.totalMonthTurns || 0)}</span>
     },
     { 
       key: 'workedTurns', 
       label: 'Turnos Dict.', 
       align: 'center', 
-      render: (d) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0284c7' }}>{Number(d.workedTurns || 0)}</span> 
+      render: (d) => <span className="text-mono-bold-blue">{Number(d.workedTurns || 0)}</span>
     },
     { 
       key: 'ratePerTurn', 
       label: 'Valor Turno ($)', 
       align: 'right', 
-      render: (d) => <span style={{ fontFamily: 'monospace' }}>{formatCurrency(Number(d.ratePerTurn || 0))}</span> 
+      render: (d) => <span className="text-mono">{formatCurrency(Number(d.ratePerTurn || 0))}</span>
     },
     { 
       key: 'subtotal', 
       label: 'Subtotal ($)', 
       align: 'right', 
       render: (d) => (
-        <strong style={{ fontFamily: 'monospace', color: Number(d.subtotal) < 0 ? '#e11d48' : '#059669' }}>
+        <strong className={Number(d.subtotal) < 0 ? 'text-mono-danger' : 'text-mono-success'}>
           {formatCurrency(Number(d.subtotal || 0))}
         </strong>
       ) 
@@ -72,13 +72,13 @@ export default function PayrollDetailModal({ isOpen, onClose, payroll, onApprove
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Liquidación #${payroll.id} — ${payroll.teacher?.lastName}, ${payroll.teacher?.firstName}`} size="lg">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '12px' }}>
+      <div className="block-flex-col-gap">
         <FormSection title="Resumen General" icon="📄">
           <TwoCol>
             <div>
               <div>Docente: <strong>{payroll.teacher?.lastName}, {payroll.teacher?.firstName}</strong> (DNI: {payroll.teacher?.dni || 'S/D'})</div>
               <div>
-                Período: <strong style={{ fontFamily: 'monospace' }}>{String(payroll.periodMonth).padStart(2, '0')}/{payroll.periodYear}</strong> | Turnos Totales Dictados: <strong style={{ color: '#0284c7' }}>{totalWorkedTurns}</strong>
+                Período: <strong className="text-mono">{String(payroll.periodMonth).padStart(2, '0')}/{payroll.periodYear}</strong> | Turnos Totales Dictados: <strong style={{ color: '#0284c7' }}>{totalWorkedTurns}</strong>
               </div>
               <div style={{ marginTop: '4px' }}>
                 Estado: {' '}
@@ -89,16 +89,16 @@ export default function PayrollDetailModal({ isOpen, onClose, payroll, onApprove
             </div>
 
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <div style={{ textAlign: 'right', background: '#f0f9ff', padding: '10px', borderRadius: '8px', border: '1px solid #bae6fd' }}>
-                <span style={{ fontSize: '10px', textTransform: 'uppercase', color: '#0369a1', fontWeight: 700 }}>Recaudación Base</span>
-                <div style={{ fontSize: '16px', fontWeight: 800, fontFamily: 'monospace', color: '#0284c7' }}>
+              <div className="payroll-kpi-box-blue">
+                <span className="payroll-kpi-title-blue">Recaudación Base</span>
+                <div className="payroll-kpi-val-blue">
                   {formatCurrency(totalBaseCollected)}
                 </div>
               </div>
 
-              <div style={{ textAlign: 'right', background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <span style={{ fontSize: '10px', textTransform: 'uppercase', color: '#64748b', fontWeight: 700 }}>Monto Neto Final</span>
-                <div style={{ fontSize: '18px', fontWeight: 900, fontFamily: 'monospace', color: '#059669' }}>
+              <div className="payroll-kpi-box-slate">
+                <span className="payroll-kpi-title-slate">Monto Neto Final</span>
+                <div className="payroll-kpi-val-green">
                   {formatCurrency(totalNetLiquidated)}
                 </div>
               </div>
@@ -110,7 +110,7 @@ export default function PayrollDetailModal({ isOpen, onClose, payroll, onApprove
           <Table columns={detailColumns} data={details} emptyMessage="Sin conceptos asociados." />
         </FormSection>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+        <div className="block-actions-right">
           <Button variant="outline" onClick={onClose}>Cerrar</Button>
           {payroll.status === 'DRAFT' && onApprove && (
             <Button variant="primary" onClick={() => onApprove(payroll)} isLoading={isLoading}>

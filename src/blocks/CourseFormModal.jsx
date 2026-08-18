@@ -31,24 +31,24 @@ export default function CourseFormModal({ isOpen, onClose, onSubmit, initialData
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={initialData? 'Editar Curso' : 'Nuevo Curso'} size="lg">
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '12px' }}>
-        {error && <div style={{ padding: '10px', background: '#fff1f2', border: '1px solid #fecdd3', color: '#9f1239', borderRadius: '8px', fontWeight: 700 }}>{error}</div>}
+    <Modal isOpen={isOpen} onClose={onClose} title={initialData ? 'Editar Curso' : 'Nuevo Curso'} size="lg">
+      <form onSubmit={handleSubmit} className="block-flex-col-gap">
+        {error && <div className="modal-alert-error">{error}</div>}
 
         <FormSection title="Identificación del curso" icon="📖">
           <TwoCol>
-            <Input label="Código" placeholder="Ej: FRA-A1" value={formData.code} onChange={(e) => setFormData({...formData, code: e.target.value })} required />
-            <Input label="Nombre del Curso" placeholder="Ej: Francés Nivel A1 - Elemental" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value })} required />
+            <Input label="Código" placeholder="Ej: FRA-A1" value={formData.code} onChange={(e) => setFormData({ ...formData, code: e.target.value })} required />
+            <Input label="Nombre del Curso" placeholder="Ej: Francés Nivel A1 - Elemental" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
           </TwoCol>
         </FormSection>
 
         <FormSection title="Programa" icon="📝">
-          <Input label="Descripción" placeholder="Detalles del programa de estudio" value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value })} />
+          <Input label="Descripción" placeholder="Detalles del programa de estudio" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
         </FormSection>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+        <div className="block-actions-right">
           <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button type="submit" variant="primary" isLoading={submitting}>{initialData? '💾 Guardar Cambios' : '➕ Crear Curso'}</Button>
+          <Button type="submit" variant="primary" isLoading={submitting}>{initialData ? '💾 Guardar Cambios' : '➕ Crear Curso'}</Button>
         </div>
       </form>
     </Modal>
