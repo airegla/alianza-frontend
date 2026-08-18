@@ -1,7 +1,7 @@
 /**
  * Nombre: PayrollPage.jsx
  * Ruta relativa: frontend/src/pages/PayrollPage.jsx
- * Descripción: Módulo de liquidaciones con botón de aprobación para borradores (DRAFT -> APPROVED) en tabla e integraciones con modal.
+ * Descripción: Módulo principal de liquidaciones con cálculo alineado de recaudación base por fila en la tabla histórica.
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -26,11 +26,6 @@ export function PayrollPage() {
   const [teacherId, setTeacherId] = useState('');
   const [month, setMonth] = useState(String(new Date().getMonth() + 1));
   const [year, setYear] = useState(String(new Date().getFullYear()));
-  const [type, setType] = useState('REGULAR');
-
-  // Estados para Receso con Rango de Fechas
-  const [recessStartDate, setRecessStartDate] = useState('');
-  const [recessEndDate, setRecessEndDate] = useState('');
 
   const [preview, setPreview] = useState(null);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
@@ -44,11 +39,11 @@ export function PayrollPage() {
   const [payrollToPay, setPayrollToPay] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('TRANSFER');
 
-  // Carga Horaria y Paginación
+  // Auditoría por Turnos y Paginación
   const [auditTeacherId, setAuditTeacherId] = useState('');
   const [auditMonth, setAuditMonth] = useState(String(new Date().getMonth() + 1));
   const [auditYear, setAuditYear] = useState(String(new Date().getFullYear()));
-  const [auditHours, setAuditHours] = useState(null);
+  const [auditData, setAuditData] = useState(null);
   const [workloadFilter, setWorkloadFilter] = useState('');
   const [workloadPage, setWorkloadPage] = useState(1);
   const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
@@ -98,7 +93,7 @@ export function PayrollPage() {
     if (!auditTeacherId) return; 
     try { 
       const data = await getWorkedHoursDetail(auditMonth, auditYear, auditTeacherId); 
-      setAuditHours(data); 
+      setAuditData(data); 
     } catch {} 
   };
 
@@ -111,9 +106,6 @@ export function PayrollPage() {
         teacherId, 
         month, 
         year, 
-        type,
-        recessStartDate: type === 'RECESS' ? recessStartDate : undefined,
-        recessEndDate: type === 'RECESS' ? recessEndDate : undefined,
       }); 
       setPreview(res.data); 
       setIsPreviewModalOpen(true); 
@@ -124,7 +116,6 @@ export function PayrollPage() {
     } 
   };
 
-  // Permite guardar como Borrador (DRAFT) o Aprobar (APPROVED)
   const handleConfirm = async (targetStatus = 'APPROVED') => { 
     setLoading(true); 
     try { 
@@ -132,10 +123,7 @@ export function PayrollPage() {
         teacherId, 
         month, 
         year, 
-        type,
         targetStatus,
-        recessStartDate: type === 'RECESS' ? recessStartDate : undefined,
-        recessEndDate: type === 'RECESS' ? recessEndDate : undefined,
       }); 
       setIsPreviewModalOpen(false); 
       setPreview(null); 
@@ -148,9 +136,8 @@ export function PayrollPage() {
     } 
   };
 
-  // Cambia el estado de un borrador a APROBADA
   const handleApproveDraft = async (payroll) => {
-    if (window.confirm(`¿Aprobar liquidación #${payroll.id} de ${payroll.teacher?.lastName}, ${payroll.teacher?.firstName}? Pasará a ser visible para el docente.`)) {
+    if (window.confirm(`¿Aprobar liquidación #${payroll.id} de ${payroll.teacher?.lastName}, ${payroll.teacher?.firstName}?`)) {
       setLoading(true);
       try {
         await payrollApi.updatePayrollStatus(payroll.id, 'APPROVED');
@@ -206,7 +193,6 @@ export function PayrollPage() {
     } 
   };
 
-  // Paginación y Filtrado - Histórico
   const filteredPayrolls = useMemo(() => payrollsList.filter((p) => { 
     const name = `${p.teacher?.lastName || ''} ${p.teacher?.firstName || ''} ${p.teacher?.dni || ''}`.toLowerCase(); 
     return !searchTerm || name.includes(searchTerm.toLowerCase()); 
@@ -221,13 +207,12 @@ export function PayrollPage() {
   const totalPeriodLiquidated = filteredPayrolls.reduce((acc, p) => acc + Number(p.netAmount || 0), 0);
   const getStatusBadge = (status) => status === 'PAID' ? <Badge variant="success" showDot>PAGADA</Badge> : status === 'APPROVED' ? <Badge variant="info" showDot>APROBADA</Badge> : <Badge variant="warning" showDot>BORRADOR</Badge>;
 
-  // Paginación y Filtrado - Carga Horaria
   const filteredWorkload = useMemo(() => {
-    const list = auditHours?.detail || [];
+    const list = auditData?.detail || [];
     if (!workloadFilter.trim()) return list;
     const term = workloadFilter.toLowerCase();
     return list.filter((r) => `${r.courseName || ''} ${r.commissionName || ''} ${r.roomName || ''} ${r.role || ''}`.toLowerCase().includes(term));
-  }, [auditHours, workloadFilter]);
+  }, [auditData, workloadFilter]);
 
   const paginatedWorkload = useMemo(() => {
     const start = (workloadPage - 1) * ITEMS_PER_PAGE;
@@ -236,13 +221,28 @@ export function PayrollPage() {
 
   const totalWorkloadPages = Math.ceil(filteredWorkload.length / ITEMS_PER_PAGE) || 1;
 
-  // Columnas para Tablas
   const tableColumns = [
     { key: 'id', label: 'ID', render: (r) => <span className="font-mono text-xs text-slate-500">#{r.id}</span> },
     { key: 'teacher', label: 'Docente', render: (r) => <strong className="text-slate-800">{r.teacher?.lastName}, {r.teacher?.firstName}</strong> },
     { key: 'period', label: 'Período', render: (r) => `${String(r.periodMonth).padStart(2,'0')}/${r.periodYear}` },
-    { key: 'type', label: 'Modalidad', render: (r) => <span className="text-xs">{r.type === 'REGULAR' ? 'Ordinaria' : 'Receso'}</span> },
-    { key: 'netAmount', label: 'Monto Neto', render: (r) => <span className="font-mono font-bold text-emerald-700">{formatCurrency(r.netAmount)}</span> },
+    { 
+      key: 'baseCollectedAmount', 
+      label: 'Recaudación Base', 
+      align: 'right',
+      render: (r) => {
+        const rowCollected = Number(r.baseCollectedAmount || 0) || r.details?.reduce((sum, d) => sum + Number(d.collectedAmount || 0), 0) || 0;
+        return <span className="font-mono text-slate-600" style={{ fontWeight: 700 }}>{formatCurrency(rowCollected)}</span>;
+      }
+    },
+    { 
+      key: 'turns', 
+      label: 'Turnos Dictados', 
+      render: (r) => {
+        const totalTurns = r.details?.reduce((acc, d) => acc + Number(d.workedTurns || 0), 0) || 0;
+        return <Badge variant="info">{totalTurns} turnos</Badge>;
+      } 
+    },
+    { key: 'netAmount', label: 'Monto Neto', render: (r) => <span className="font-mono font-bold text-emerald-700">{formatCurrency(Number(r.netAmount || 0))}</span> },
     { key: 'status', label: 'Estado', render: (r) => getStatusBadge(r.status) },
     { 
       key: 'actions', 
@@ -251,17 +251,12 @@ export function PayrollPage() {
       render: (r) => (
         <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
           <Button size="sm" variant="outline" onClick={() => handleOpenDetail(r.id)} title="Ver Detalle">👁</Button>
-          
-          {/* Botón para promover Borrador a APROBADA */}
           {r.status === 'DRAFT' && (
             <Button size="sm" variant="primary" onClick={() => handleApproveDraft(r)} title="Aprobar Liquidación">✔</Button>
           )}
-
-          {/* Botón para Registrar Pago de Liquidación Aprobada */}
           {r.status === 'APPROVED' && (
             <Button size="sm" variant="accent" onClick={() => handleOpenPaymentModal(r)} title="Registrar Pago">💵</Button>
           )}
-
           <Button size="sm" variant="danger" onClick={() => handleDelete(r)} title="Eliminar">🗑</Button>
         </div>
       ) 
@@ -269,30 +264,31 @@ export function PayrollPage() {
   ];
 
   const workloadColumns = [
-    { key: 'date', label: 'Fecha', render: (r) => <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{r.date}</span> },
+    { key: 'date', label: 'Fecha / Día', render: (r) => <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{r.date}</span> },
     { key: 'role', label: 'Rol / Función', render: (r) => <Badge variant={r.role === 'TITULAR' ? 'info' : 'warning'}>{r.role}</Badge> },
-    { key: 'courseName', label: 'Curso / Comisión', render: (r) => <strong>{r.courseName} ({r.commissionName})</strong> },
-    { key: 'hours', label: 'Horas', render: (r) => <span style={{ fontFamily: 'monospace' }}>{r.hours} hs</span> },
+    { key: 'courseName', label: 'Comisión / Curso', render: (r) => <strong>{r.courseName} ({r.commissionName})</strong> },
+    { key: 'turns', label: 'Turnos', render: (r) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0284c7' }}>{r.turnsCount || 1} turno(s)</span> },
+    { key: 'hours', label: 'Eq. Horas', render: (r) => <span style={{ fontFamily: 'monospace', color: '#64748b' }}>{r.hours || (r.turnsCount ? r.turnsCount * 2 : 2)} hs</span> },
     { 
       key: 'estimatedAmount', 
       label: 'Monto Estimado', 
       align: 'right', 
-      render: (r) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#059669' }}>{formatCurrency(r.estimatedAmount)}</span> 
+      render: (r) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#059669' }}>{formatCurrency(Number(r.estimatedAmount || 0))}</span> 
     },
   ];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div>
-        <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Liquidación y Carga Horaria Docente</h2>
-        <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Gestión de haberes, seguimiento de horas e impresión de recibos</p>
+        <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Liquidación por Turno y Carga Horaria</h2>
+        <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Cálculo de haberes basado en turnos dictados y cobranza efectiva</p>
       </div>
 
       <OneLine gap={8}>
         {[
           { k: 'simulator', l: '⚙ Simulador' },
           { k: 'history', l: `📋 Histórico (${filteredPayrolls.length})` },
-          { k: 'workload', l: '⏱ Carga Horaria' },
+          { k: 'workload', l: '⏱ Carga de Turnos' },
         ].map(t => (
           <button 
             key={t.k} 
@@ -323,53 +319,23 @@ export function PayrollPage() {
                   {teachers.map((t) => <option key={t.id} value={t.id}>{t.lastName}, {t.firstName}</option>)}
                 </select>
               </div>
-              <div>
-                <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Modalidad</label>
-                <select value={type} onChange={(e) => setType(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-                  <option value="REGULAR">Ordinaria (Cobranza)</option>
-                  <option value="RECESS">Receso</option>
-                </select>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Mes</label>
+                  <select value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                    {[...Array(12)].map((_, i) => (
+                      <option key={i + 1} value={i + 1}>
+                        {String(i + 1).padStart(2, '0')} - {new Date(2026, i, 1).toLocaleString('es-ES', { month: 'long' }).toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Año</label>
+                  <input type="number" value={year} onChange={(e) => setYear(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontWeight: 700 }} required />
+                </div>
               </div>
             </TwoCol>
-
-            <TwoCol>
-              <div>
-                <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Mes</label>
-                <select value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-                  {[...Array(12)].map((_, i) => (
-                    <option key={i + 1} value={i + 1}>
-                      {String(i + 1).padStart(2, '0')} - {new Date(2026, i, 1).toLocaleString('es-ES', { month: 'long' }).toUpperCase()}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Año</label>
-                <input type="number" value={year} onChange={(e) => setYear(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontWeight: 700 }} required />
-              </div>
-            </TwoCol>
-
-            {/* Configuración de Fechas de Receso con Leyenda Informativa */}
-            {type === 'RECESS' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', background: '#f0f9ff', border: '1px solid #7dd3fc', borderRadius: '8px' }}>
-                <TwoCol>
-                  <div>
-                    <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#0369a1' }}>Fecha Inicio Receso (Opcional)</label>
-                    <input type="date" value={recessStartDate} onChange={(e) => setRecessStartDate(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#0369a1' }}>Fecha Fin Receso (Opcional)</label>
-                    <input type="date" value={recessEndDate} onChange={(e) => setRecessEndDate(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-                  </div>
-                </TwoCol>
-                <p style={{ margin: 0, fontSize: '11px', color: '#0284c7', lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span>ℹ️</span>
-                  <span>
-                    <strong>Aviso de Cálculo:</strong> Si no se especifican fechas de inicio y fin, se asumirá el receso completo durante todo el mes seleccionado (ej. Receso de Verano). Para un receso parcial (ej. Invierno), ingresá el rango para que los días fuera del receso se liquiden normalmente por cobranza.
-                  </span>
-                </p>
-              </div>
-            )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
               <Button type="submit" variant="primary" isLoading={loading}>🔍 Previsualizar Liquidación</Button>
@@ -422,7 +388,7 @@ export function PayrollPage() {
 
       {activeTab === 'workload' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <FormSection title="Auditoría Carga Horaria" icon="⏱">
+          <FormSection title="Auditoría Carga por Turnos" icon="⏱">
             <TwoCol>
               <div>
                 <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Docente a Auditar</label>
@@ -443,15 +409,17 @@ export function PayrollPage() {
                 </div>
               </div>
             </TwoCol>
-            {auditHours && (
+            {auditData && (
               <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'space-between', background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <span style={{ fontSize: '11px' }}>Horas Neto: <strong>{auditHours.netHours} hs</strong> | Estimación: <strong>{formatCurrency(auditHours.estimatedTotalAmount)}</strong></span>
+                <span style={{ fontSize: '11px' }}>
+                  Turnos Netos: <strong>{auditData.netTurns ?? auditData.workedTurns ?? (auditData.detail?.reduce((acc, r) => acc + (r.turnsCount || 1), 0) || 0)} turnos</strong> (Eq. <strong>{auditData.netHours || 0} hs</strong>) | Estimación: <strong>{formatCurrency(auditData.estimatedTotalAmount || auditData.estimatedSalary || 0)}</strong>
+                </span>
                 <Button variant="outline" size="sm" onClick={() => setIsSummaryModalOpen(true)}>📊 Ver Resumen</Button>
               </div>
             )}
           </FormSection>
 
-          <FormSection title={`Detalle Diario ${String(auditMonth).padStart(2, '0')}/${auditYear}`} icon="📅">
+          <FormSection title={`Detalle Diario por Turno ${String(auditMonth).padStart(2, '0')}/${auditYear}`} icon="📅">
             <OneLine>
               <input 
                 type="text" 
@@ -471,7 +439,7 @@ export function PayrollPage() {
               <Table 
                 columns={workloadColumns} 
                 data={paginatedWorkload} 
-                emptyMessage="Sin registros de carga horaria para el período seleccionado." 
+                emptyMessage="Sin registros para el período seleccionado." 
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '12px' }}>
@@ -516,10 +484,6 @@ export function PayrollPage() {
               </select>
             </div>
 
-            <p style={{ margin: 0, fontSize: '11px', color: '#64748b', fontStyle: 'italic' }}>
-              ℹ️ Al confirmar, la liquidación pasará a estado <strong>PAGADA</strong> y se registrará automáticamente un egreso por {formatCurrency(payrollToPay.netAmount)} en la tesorería.
-            </p>
-
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
               <Button variant="outline" onClick={() => setIsPaymentModalOpen(false)} disabled={loading}>Cancelar</Button>
               <Button variant="primary" onClick={handleConfirmPayment} isLoading={loading}>Confirmar Pago</Button>
@@ -530,7 +494,7 @@ export function PayrollPage() {
 
       <PayrollPreviewModal isOpen={isPreviewModalOpen} onClose={() => setIsPreviewModalOpen(false)} previewData={preview} onConfirm={handleConfirm} isLoading={loading} />
       <PayrollDetailModal isOpen={isDetailModalOpen} onClose={() => setIsDetailModalOpen(false)} payroll={selectedPayroll} onApprove={handleApproveDraft} isLoading={loading} />
-      <WorkHoursSummaryModal isOpen={isSummaryModalOpen} onClose={() => setIsSummaryModalOpen(false)} workedHours={auditHours} />
+      <WorkHoursSummaryModal isOpen={isSummaryModalOpen} onClose={() => setIsSummaryModalOpen(false)} workedHours={auditData} />
     </div>
   );
 }

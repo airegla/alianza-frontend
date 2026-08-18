@@ -1,7 +1,7 @@
 /**
  * Nombre: financeApi.js
  * Ruta relativa: frontend/src/api/financeApi.js
- * Descripción: Cliente API para módulo financiero - precios, cta cte, recibos, caja, parámetros e inscripciones con layout nuevo estilo.
+ * Descripción: Cliente API para módulo financiero con llamadas para borrado/rollback
  */
 
 import client from './client';
@@ -69,6 +69,11 @@ export const deleteReceipt = async (id) => {
   return res.data;
 };
 
+export const rollbackReceipt = async (id) => {
+  const res = await client.post(`/finance/receipts/${id}/rollback`);
+  return res.data;
+};
+
 // Arqueo y Caja
 export const getCurrentCashStatus = async () => {
   const res = await client.get('/finance/cash/current');
@@ -131,6 +136,16 @@ export const getCashReportByClosure = async (closureId) => {
   return res.data;
 };
 
+export const getAccountMovements = async () => {
+  const res = await client.get('/finance/movements');
+  return res.data;
+};
+
+export const deleteAccountMovement = async (id) => {
+  const res = await client.delete(`/finance/movements/${id}`);
+  return res.data;
+};
+
 export default {
   getPrices,
   createPriceItem,
@@ -144,6 +159,7 @@ export default {
   getReceipts,
   updateReceiptPaymentMethod,
   deleteReceipt,
+  rollbackReceipt,
   getCurrentCashStatus,
   createCashMovement,
   closeCashRegister,
@@ -155,5 +171,7 @@ export default {
   createEnrollment,
   deleteEnrollment,
   generateMonthlyFees,
-  getCashReportByClosure
+  getCashReportByClosure,
+  getAccountMovements,
+  deleteAccountMovement,
 };

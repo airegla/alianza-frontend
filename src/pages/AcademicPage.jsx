@@ -1,7 +1,7 @@
 /**
  * Nombre: AcademicPage.jsx
  * Ruta relativa: frontend/src/pages/AcademicPage.jsx
- * Descripción: Página principal Módulo Académico con tabs en una fila y pasaje de entityType a DetailViewModal.
+ * Descripción: Página principal Módulo Académico con soporte para despliegue de múltiples turnos por comisión.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -76,7 +76,7 @@ export default function AcademicPage() {
       if (activeTab === 'rooms') await deleteRoom(id); 
       fetchData(); 
     } catch (err) { 
-      alert(err.response?.data?.message || 'Error eliminar'); 
+      alert(err.response?.data?.message || 'Error al eliminar'); 
     } 
   };
 
@@ -105,8 +105,29 @@ export default function AcademicPage() {
     { key: 'name', label: 'Comisión' },
     { key: 'course', label: 'Curso', render: (row) => row.course?.name || '-' },
     { key: 'teacher', label: 'Docente', render: (row) => row.teacher ? `${row.teacher.lastName}, ${row.teacher.firstName}` : '-' },
-    { key: 'room', label: 'Aula', render: (row) => row.room?.name || '-' },
-    { key: 'schedule', label: 'Horario', render: (row) => `${DAYS_MAP[row.dayOfWeek] || ''} ${row.startTime} - ${row.endTime}` },
+    { 
+      key: 'schedules', 
+      label: 'Turnos y Horarios', 
+      render: (row) => {
+        const list = row.schedules || [];
+        if (list.length === 0) {
+          if (row.dayOfWeek && row.startTime) {
+            return `${DAYS_MAP[row.dayOfWeek] || ''} ${row.startTime} - ${row.endTime} hs`;
+          }
+          return <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>Sin turnos</span>;
+        }
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '11px' }}>
+            {list.map((sch, idx) => (
+              <span key={sch.id || idx}>
+                🗓 <strong>{DAYS_MAP[sch.dayOfWeek]}</strong> {sch.startTime} - {sch.endTime} hs
+                {sch.room?.name && <span style={{ color: '#64748b' }}> ({sch.room.name})</span>}
+              </span>
+            ))}
+          </div>
+        );
+      } 
+    },
     { key: 'quota', label: 'Cupo', render: (row) => <Badge variant="info">{row.quota} alumnos</Badge> },
     { key: 'actions', label: 'Acciones', align: 'right', render: (row) => <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}><Button variant="outline" size="sm" onClick={() => handleView(row)}>Ver</Button><Button variant="outline" size="sm" onClick={() => handleEdit(row)}>Editar</Button><Button variant="danger" size="sm" onClick={() => handleDelete(row.id)}>Borrar</Button></div> },
   ];
@@ -158,7 +179,8 @@ export default function AcademicPage() {
               background: activeTab === t.k ? '#0f172a' : '#fff', 
               color: activeTab === t.k ? '#38bdf8' : '#334155', 
               fontWeight: 700, 
-              fontSize: '12px' 
+              fontSize: '12px',
+              cursor: 'pointer'
             }}
           >
             {t.l}

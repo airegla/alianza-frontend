@@ -1,7 +1,7 @@
 /**
  * Nombre: EnrollmentBlock.jsx
  * Ruta relativa: frontend/src/blocks/EnrollmentBlock.jsx
- * Descripción: Bloque de inscripciones con buscador autocompletado de alumnos con debouncing y gestión de comisiones.
+ * Descripción: Bloque de inscripciones con formulario modal y tabla paginada.
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -12,6 +12,7 @@ import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Table } from '../ui/Table';
 import { Badge } from '../ui/Badge';
+import { Modal } from '../ui/Modal';
 import { TwoCol, OneLine, FormSection } from '../ui/FormLayout';
 
 export default function EnrollmentBlock() {
@@ -27,6 +28,11 @@ export default function EnrollmentBlock() {
   const [search, setSearch] = useState('');
   const [selectedCommissionId, setSelectedCommissionId] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Paginación
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
 
   const dropdownRef = useRef(null);
 
@@ -34,7 +40,6 @@ export default function EnrollmentBlock() {
     fetchInitial();
   }, []);
 
-  // Carga inicial de comisiones e inscripciones
   const fetchInitial = async () => {
     setLoading(true);
     try {
@@ -52,7 +57,6 @@ export default function EnrollmentBlock() {
     }
   };
 
-  // Debounce para búsqueda de estudiantes vía API
   useEffect(() => {
     const timer = setTimeout(async () => {
       setIsSearchingStudents(true);
@@ -74,7 +78,6 @@ export default function EnrollmentBlock() {
     return () => clearTimeout(timer);
   }, [studentSearchInput]);
 
-  // Cerrar desplegable al hacer clic fuera del componente
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -94,6 +97,12 @@ export default function EnrollmentBlock() {
       return studentName.includes(term) || commName.includes(term);
     });
   }, [enrollments, search]);
+
+  const totalPages = Math.ceil(filteredEnrollments.length / pageSize) || 1;
+  const paginatedEnrollments = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredEnrollments.slice(start, start + pageSize);
+  }, [filteredEnrollments, currentPage]);
 
   const handleSelectStudent = (student) => {
     setSelectedStudent(student);
@@ -121,6 +130,7 @@ export default function EnrollmentBlock() {
       const enrollRes = await getEnrollments().catch(() => []);
       setEnrollments(Array.isArray(enrollRes) ? enrollRes : enrollRes?.data || []);
       handleClearStudent();
+      setIsModalOpen(false);
     } catch (err) {
       alert(err.response?.data?.message || 'Error al inscribir');
     } finally {
@@ -184,10 +194,57 @@ export default function EnrollmentBlock() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <FormSection title="Nueva Inscripción" icon="📌">
-        <form onSubmit={handleEnroll} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <OneLine>
+        <Input
+          placeholder="🔍 Buscar por alumno, DNI o comisión..."
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
+        />
+        <Button variant="primary" onClick={() => setIsModalOpen(true)} style={{ marginLeft: 'auto', flex: '0 0 auto' }}>
+          ➕ Nueva Inscripción
+        </Button>
+      </OneLine>
+
+      <FormSection title={`Inscripciones Registradas (${filteredEnrollments.length})`} icon="📚">
+        <Table
+          columns={columns}
+          data={paginatedEnrollments}
+          loading={loading}
+          emptyMessage="No hay inscripciones registradas."
+        />
+
+        {/* Paginador */}
+        {totalPages > 1 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', fontSize: '12px' }}>
+            <span style={{ color: '#64748b' }}>
+              Página {currentPage} de {totalPages}
+            </span>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+              >
+                ◀ Anterior
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+              >
+                Siguiente ▶
+              </Button>
+            </div>
+          </div>
+        )}
+      </FormSection>
+
+      {/* Modal Nueva Inscripción */}
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="📌 Registrar Nueva Inscripción">
+        <form onSubmit={handleEnroll} style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '12px' }}>
           <TwoCol>
-            {/* Buscador de Alumno con Debounce y Autocompletado */}
             <div ref={dropdownRef} style={{ position: 'relative' }}>
               <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                 Alumno (Estudiante)
@@ -253,7 +310,6 @@ export default function EnrollmentBlock() {
               )}
             </div>
 
-            {/* Selección de Comisión */}
             <div>
               <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                 Comisión / Curso
@@ -273,34 +329,16 @@ export default function EnrollmentBlock() {
             </div>
           </TwoCol>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+              Cancelar
+            </Button>
             <Button type="submit" variant="primary" isLoading={submitting}>
               📌 Inscribir Alumno
             </Button>
           </div>
         </form>
-      </FormSection>
-
-      <FormSection title={`Inscripciones Registradas (${filteredEnrollments.length})`} icon="📚">
-        <OneLine>
-          <Input
-            placeholder="🔍 Buscar por alumno, DNI o comisión..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace', flex: '0 0 auto' }}>
-            {enrollments.length} total
-          </span>
-        </OneLine>
-        <div style={{ marginTop: '12px' }}>
-          <Table
-            columns={columns}
-            data={filteredEnrollments}
-            loading={loading}
-            emptyMessage="No hay inscripciones registradas."
-          />
-        </div>
-      </FormSection>
+      </Modal>
     </div>
   );
 }
