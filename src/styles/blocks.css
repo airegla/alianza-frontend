@@ -1,0 +1,245 @@
+/* Blocks Component Shared Styles */
+
+.block-actions-right {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+  padding-top: 12px;
+}
+
+.block-flex-col-gap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 12px;
+}
+
+/* CommissionDetailModal */
+.commission-detail-card {
+  background-color: #0f172a;
+  color: #ffffff;
+  padding: 16px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.commission-header-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.commission-name {
+  margin: 0;
+  color: #38bdf8;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.commission-code {
+  margin: 2px 0 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.commission-schedules-header {
+  border-top: 1px solid #1e293b;
+  padding-top: 10px;
+}
+
+.commission-schedules-title {
+  font-size: 11px;
+  color: #38bdf8;
+  font-weight: 700;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.commission-schedules-empty {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.commission-schedule-item {
+  background-color: #1e293b;
+  padding: 6px 10px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.commission-room-tag {
+  color: #7dd3fc;
+}
+
+.commission-students-empty {
+  text-align: center;
+  color: #94a3b8;
+  font-style: italic;
+  padding: 16px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 10px;
+  background-color: #f8fafc;
+}
+
+.commission-table-scroll {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 10px;
+}
+
+.commission-table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+}
+
+.commission-table thead {
+  background-color: #0f172a;
+  color: #38bdf8;
+  font-size: 11px;
+  text-transform: uppercase;
+  position: sticky;
+  top: 0;
+}
+
+.commission-table th, .commission-table td {
+  padding: 8px;
+  text-align: left;
+}
+
+.commission-table tr {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+/* PayrollDetailModal */
+.payroll-kpi-box-blue {
+  text-align: right;
+  background-color: #f0f9ff;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #bae6fd;
+}
+
+.payroll-kpi-title-blue {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #0369a1;
+  font-weight: 700;
+}
+
+.payroll-kpi-val-blue {
+  font-size: 16px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #0284c7;
+}
+
+.payroll-kpi-box-slate {
+  text-align: right;
+  background-color: #f8fafc;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.payroll-kpi-title-slate {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text-muted, #64748b);
+  font-weight: 700;
+}
+
+.payroll-kpi-val-green {
+  font-size: 18px;
+  font-weight: 900;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #059669;
+}
+
+/* Common form field styles in modals */
+.modal-field-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.modal-input-full, .modal-select-full {
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+  background-color: #ffffff;
+  color: var(--text-main, #0f172a);
+  font-size: 12px;
+  outline: none;
+}
+
+.modal-input-full:focus, .modal-select-full:focus {
+  border-color: var(--color-accent, #0284c7);
+}
+
+.modal-alert-error {
+  padding: 10px;
+  background-color: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.modal-alert-success {
+  padding: 10px;
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.modal-alert-info {
+  padding: 10px;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.text-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.text-mono-bold {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+}
+
+.text-mono-subtle {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text-muted, #64748b);
+}
+
+.text-mono-danger {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  color: #e11d48;
+}
+
+.text-mono-success {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  color: #059669;
+}

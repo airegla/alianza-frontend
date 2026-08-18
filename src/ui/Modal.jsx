@@ -1,30 +1,75 @@
 /**
  * Nombre: Modal.jsx
  * Ruta relativa: frontend/src/ui/Modal.jsx
- * Descripción: Modal Portal con layout nuevo estilo y scroll lock.
+ * Descripción: Modal emergente genérico reutilizable sin estilos inline.
  */
 
 import React, { useEffect } from 'react';
-import ReactDOM from 'react-dom';
 
-export function Modal({ isOpen, onClose, title, subtitle=null, size='md', children, footer=null, closeOnOverlayClick=true }) {
-  useEffect(()=>{ const handleKeyDown=(e)=>{ if(e.key==='Escape' && isOpen) onClose(); }; window.addEventListener('keydown', handleKeyDown); return ()=>window.removeEventListener('keydown', handleKeyDown); }, [isOpen, onClose]);
-  useEffect(()=>{ if(isOpen) document.body.style.overflow='hidden'; else document.body.style.overflow='unset'; return ()=>{ document.body.style.overflow='unset'; }; }, [isOpen]);
-  if(!isOpen) return null;
-  const sizeMap = { sm:{ maxWidth:'480px' }, md:{ maxWidth:'640px' }, lg:{ maxWidth:'860px' }, xl:{ maxWidth:'1100px' }, full:{ maxWidth:'95vw', height:'90vh' } };
-  const s = sizeMap[size]||sizeMap.md;
-  return ReactDOM.createPortal(
-    <div onClick={()=> closeOnOverlayClick && onClose()} style={{ position:'fixed', inset:0, background:'rgba(15,23,42,0.6)', backdropFilter:'blur(2px)', display:'flex', alignItems:'center', justifyContent:'center', padding:'16px', zIndex:50 }} role="dialog" aria-modal="true">
-      <div onClick={(e)=>e.stopPropagation()} style={{ background:'#fff', borderRadius:'16px', boxShadow:'0 24px 64px rgba(0,0,0,0.3)', width:'100%', ...s, maxHeight:'90vh', display:'flex', flexDirection:'column', overflow:'hidden' }}>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', padding:'16px 20px', borderBottom:'1px solid #e2e8f0', background:'#f8fafc' }}>
-          <div><h3 style={{ margin:0, fontSize:'14px', fontWeight:800, color:'#0f172a' }}>{title}</h3>{subtitle && <p style={{ margin:'4px 0 0 0', fontSize:'12px', color:'#64748b' }}>{subtitle}</p>}</div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:'8px', width:'32px', height:'32px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>✕</button>
+const sizeMap = {
+  sm: '420px',
+  md: '560px',
+  lg: '760px',
+  xl: '960px',
+};
+
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  subtitle,
+  children,
+  footer,
+  size = 'md',
+  closeOnOverlayClick = true,
+  className = '',
+}) {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const maxWidth = sizeMap[size] || size;
+
+  return (
+    <div
+      className="ui-modal-overlay"
+      onClick={() => closeOnOverlayClick && onClose()}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className={`ui-modal-card ${className}`}
+        style={{ maxWidth }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="ui-modal-header">
+          <div>
+            <h3 className="ui-modal-title">{title}</h3>
+            {subtitle && <p className="ui-modal-subtitle">{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            className="ui-modal-close-btn"
+            onClick={onClose}
+            aria-label="Cerrar"
+          >
+            ✕
+          </button>
         </div>
-        <div style={{ padding:'16px 20px', overflowY:'auto', flex:1 }}>{children}</div>
-        {footer && <div style={{ padding:'12px 20px', background:'#f8fafc', borderTop:'1px solid #e2e8f0', display:'flex', justifyContent:'flex-end', gap:'8px' }}>{footer}</div>}
+
+        <div className="ui-modal-body">{children}</div>
+
+        {footer && <div className="ui-modal-footer">{footer}</div>}
       </div>
-    </div>,
-    document.body
+    </div>
   );
 }
 

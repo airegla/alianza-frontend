@@ -38,6 +38,7 @@ import { Modal } from '../ui/Modal';
 import { Input } from '../ui/Input';
 import { OneLine, FormSection } from '../ui/FormLayout';
 import { formatCurrency, formatDate } from '../utils/formatters';
+import '../styles/FinancePage.css';
 
 export default function FinancePage() {
   const [activeTab, setActiveTab] = useState('receipts');
@@ -124,17 +125,17 @@ export default function FinancePage() {
   };
 
   const receiptColumns = [
-    { key: 'receiptNumber', label: 'Nº Recibo', render: (r) => <strong style={{ fontFamily: 'monospace' }}>#{r.receiptNumber || r.id}</strong> },
+    { key: 'receiptNumber', label: 'Nº Recibo', render: (r) => <strong className="text-mono-bold">#{r.receiptNumber || r.id}</strong> },
     { key: 'date', label: 'Fecha / Hora', render: (r) => formatDate(r.createdAt || r.issueDate) },
     { key: 'user', label: 'Cliente / Alumno', render: (r) => `${r.user?.lastName || ''}, ${r.user?.firstName || ''} (${r.user?.dni || 'S/D'})` },
     { key: 'paymentMethod', label: 'Medio Pago', render: (r) => <Badge variant="info">{r.paymentMethod}</Badge> },
-    { key: 'totalAmount', label: 'Total ($)', align: 'right', render: (r) => <strong style={{ fontFamily: 'monospace', color: '#059669' }}>{formatCurrency(r.totalAmount)}</strong> },
+    { key: 'totalAmount', label: 'Total ($)', align: 'right', render: (r) => <strong className="text-mono-success">{formatCurrency(r.totalAmount)}</strong> },
     { 
       key: 'actions', 
       label: 'Acciones', 
       align: 'right', 
       render: (r) => (
-        <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+        <div className="finance-actions-cell">
           <Button variant="outline" size="sm" onClick={() => handleOpenReceiptDetail(r)}>
             👁 Ver / Imprimir
           </Button>
@@ -166,13 +167,13 @@ export default function FinancePage() {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="finance-page-container">
       <OneLine>
         <div>
-          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Módulo Financiero y Recaudación</h2>
-          <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Cta Cte, Caja, Cuotas, Aranceles e Histórico de Recibos</p>
+          <h2 className="finance-title">Módulo Financiero y Recaudación</h2>
+          <p className="finance-subtitle">Cta Cte, Caja, Cuotas, Aranceles e Histórico de Recibos</p>
         </div>
-        <Button variant="outline" onClick={handleOpenParamsModal} style={{ marginLeft: 'auto' }}>
+        <Button variant="outline" onClick={handleOpenParamsModal} className="finance-params-btn">
           ⚙ Parámetros
         </Button>
       </OneLine>
@@ -182,18 +183,7 @@ export default function FinancePage() {
           <button
             key={t.k}
             onClick={() => setActiveTab(t.k)}
-            style={{
-              flex: '0 0 auto',
-              padding: '8px 14px',
-              borderRadius: '999px',
-              border: '1px solid #cbd5e1',
-              background: activeTab === t.k ? '#0f172a' : '#fff',
-              color: activeTab === t.k ? '#38bdf8' : '#334155',
-              fontWeight: 700,
-              fontSize: '12px',
-              whiteSpace: 'nowrap',
-              cursor: 'pointer',
-            }}
+            className={`finance-tab-chip ${activeTab === t.k ? 'active' : ''}`}
           >
             {t.l}
           </button>
@@ -202,24 +192,13 @@ export default function FinancePage() {
 
       <div>
         {activeTab === 'receipts' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <OneLine gap={8} style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '12px' }}>
+          <div className="finance-section-gap">
+            <OneLine gap={8} className="finance-subtabs-bar">
               {receiptSubTabs.map((st) => (
                 <button
                   key={st.k}
                   onClick={() => setReceiptSubTab(st.k)}
-                  style={{
-                    flex: '0 0 auto',
-                    padding: '6px 12px',
-                    borderRadius: '999px',
-                    border: '1px solid #cbd5e1',
-                    background: receiptSubTab === st.k ? '#0f172a' : '#fff',
-                    color: receiptSubTab === st.k ? '#38bdf8' : '#334155',
-                    fontWeight: 700,
-                    fontSize: '11px',
-                    whiteSpace: 'nowrap',
-                    cursor: 'pointer',
-                  }}
+                  className={`finance-subtab-chip ${receiptSubTab === st.k ? 'active' : ''}`}
                 >
                   {st.l}
                 </button>
@@ -230,13 +209,13 @@ export default function FinancePage() {
               <ReceiptFormBlock onSuccess={() => fetchData()} />
             ) : (
               <FormSection title="Histórico de Comprobantes Emitidos" icon="📜">
-                <OneLine style={{ marginBottom: '12px' }}>
+                <OneLine className="finance-receipt-search-bar">
                   <Input 
                     placeholder="🔍 Buscar por Nº Recibo, Nombre o DNI del alumno..." 
                     value={receiptSearch}
                     onChange={(e) => { setReceiptSearch(e.target.value); setCurrentPage(1); }}
                   />
-                  <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace', flex: '0 0 auto' }}>
+                  <span className="finance-receipt-count">
                     {filteredReceipts.length} recibos
                   </span>
                 </OneLine>
@@ -244,9 +223,9 @@ export default function FinancePage() {
                 <Table columns={receiptColumns} data={paginatedReceipts} emptyMessage="No se encontraron recibos emitidos." />
 
                 {totalPages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', fontSize: '12px' }}>
-                    <span style={{ color: '#64748b' }}>Página {currentPage} de {totalPages}</span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                  <div className="finance-pagination-bar">
+                    <span className="finance-pagination-info">Página {currentPage} de {totalPages}</span>
+                    <div className="finance-pagination-controls">
                       <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>◀ Anterior</Button>
                       <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Siguiente ▶</Button>
                     </div>
@@ -270,24 +249,13 @@ export default function FinancePage() {
         {activeTab === 'accountStatement' && <AccountStatementBlock onReceiptIssued={() => fetchData()} />}
         
         {activeTab === 'generator' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <OneLine gap={8} style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '12px' }}>
+          <div className="finance-section-gap">
+            <OneLine gap={8} className="finance-subtabs-bar">
               {generatorSubTabs.map((gst) => (
                 <button
                   key={gst.k}
                   onClick={() => setGeneratorSubTab(gst.k)}
-                  style={{
-                    flex: '0 0 auto',
-                    padding: '6px 12px',
-                    borderRadius: '999px',
-                    border: '1px solid #cbd5e1',
-                    background: generatorSubTab === gst.k ? '#0f172a' : '#fff',
-                    color: generatorSubTab === gst.k ? '#38bdf8' : '#334155',
-                    fontWeight: 700,
-                    fontSize: '11px',
-                    whiteSpace: 'nowrap',
-                    cursor: 'pointer',
-                  }}
+                  className={`finance-subtab-chip ${generatorSubTab === gst.k ? 'active' : ''}`}
                 >
                   {gst.l}
                 </button>
@@ -344,15 +312,15 @@ export default function FinancePage() {
         title="⚠️ Confirmar Anulación y Rollback"
         size="md"
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <p style={{ margin: 0, fontSize: '13px', color: '#334155', lineHeight: '1.5' }}>
+        <div className="finance-rollback-content">
+          <p className="finance-rollback-text">
             ¿Estás seguro de anular el recibo <strong>#{receiptForRollback?.receiptNumber || receiptForRollback?.id}</strong> por un total de <strong>{formatCurrency(receiptForRollback?.totalAmount)}</strong>?
           </p>
-          <ul style={{ fontSize: '12px', color: '#64748b', paddingLeft: '20px', margin: 0 }}>
+          <ul className="finance-rollback-list">
             <li>Se cancelará el crédito en la cuenta corriente del alumno (restaurando su deuda).</li>
             <li>Se ajustará y descontará el dinero de la caja diaria abierta.</li>
           </ul>
-          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '12px' }}>
+          <div className="finance-rollback-actions">
             <Button variant="outline" onClick={() => setReceiptForRollback(null)} disabled={isRollbackLoading}>
               Cancelar
             </Button>

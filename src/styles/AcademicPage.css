@@ -4,85 +4,68 @@
  * Descripción: Estilos para la vista principal del módulo académico, pestañas de navegación y componentes asociados.
  */
 
-.academic-page.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px;
-  background-color: var(--bg-card, #ffffff);
-  border-radius: var(--radius-lg, 8px);
-  border: 1px solid var(--border-color, #e2e8f0);
-  box-shadow: var(--shadow-card, 0 1px 3px 0 rgba(0, 0, 0, 0.1));
-}
-
-/* Solapas / Tabs Modernas Homogéneas */
-.academic-tabs-bar {
-  display: flex;
-  gap: 0.5rem;
-  border-bottom: 1px solid #e2e8f0;
-  padding-bottom: 0.5rem;
-  margin-bottom: 1.5rem;
-  overflow-x: auto;
-}
-
-.academic-tab-btn {
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: 0.5rem;
-  color: #475569;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.academic-tab-btn:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
-}
-
-.academic-tab-btn.active {
-  background-color: #0f172a;
-  color: #38bdf8;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  font-weight: 700;
-}
-
-/* Tarjetas Académicas */
-.academic-card {
-  background-color: #ffffff;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-lg, 8px);
-  padding: 20px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.academic-card-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--color-primary, #0f172a);
-}
-
-.academic-card-subtitle {
-  font-size: 0.825rem;
-  color: var(--text-muted, #64748b);
-  margin-top: 2px;
-}
-
-/* Form de Inputs de Búsqueda */
-.input-group {
+.academic-page-container {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 16px;
 }
 
-.input-group label {
-  font-size: 0.75rem;
+.academic-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.academic-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted, #64748b);
+}
+
+.academic-create-btn {
+  margin-left: auto;
+}
+
+.academic-tab-chip {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+  background-color: #ffffff;
+  color: #334155;
   font-weight: 700;
-  color: var(--color-primary-light, #1e293b);
-  text-transform: uppercase;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.academic-tab-chip:hover {
+  background-color: #f8fafc;
+}
+
+.academic-tab-chip.active {
+  background-color: #0f172a;
+  color: #38bdf8;
+}
+
+.academic-empty-text {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.academic-schedules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.academic-actions-cell {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.text-muted-sm {
+  color: var(--text-muted, #64748b);
 }

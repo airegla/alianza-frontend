@@ -1,91 +1,224 @@
 /**
  * Nombre: PayrollPage.css
  * Ruta relativa: frontend/src/styles/PayrollPage.css
- * Descripción: Estilos para el módulo de liquidación docente, KPIs de haberes, simuladores y soporte de impresión de recibos de sueldo.
+ * Descripción: Estilos para el módulo de liquidación docente, KPIs de haberes y simuladores.
  */
 
-.payroll-page {
-  padding-bottom: 2.5rem;
-}
-
-/* Indicadores / KPIs */
-.payroll-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.payroll-kpi-card {
-  background-color: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-lg, 0.75rem);
-  padding: 1rem;
+.payroll-page-container {
   display: flex;
   flex-direction: column;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  gap: 16px;
 }
 
-.payroll-kpi-label {
-  font-size: 0.75rem;
+.payroll-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.payroll-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted, #64748b);
+}
+
+.payroll-tab-chip {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+  background-color: #ffffff;
+  color: #334155;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.payroll-tab-chip:hover {
+  background-color: #f8fafc;
+}
+
+.payroll-tab-chip.active {
+  background-color: #0f172a;
+  color: #38bdf8;
+}
+
+.payroll-form-space {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.payroll-field-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.payroll-select-full {
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+  background-color: #ffffff;
+  color: var(--text-main, #0f172a);
+  font-size: 13px;
+  outline: none;
+}
+
+.payroll-select-full:focus {
+  border-color: var(--color-accent, #0284c7);
+}
+
+.payroll-input-mono {
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  outline: none;
+}
+
+.payroll-input-mono:focus {
+  border-color: var(--color-accent, #0284c7);
+}
+
+.payroll-flex-gap-8 {
+  display: flex;
+  gap: 8px;
+}
+
+.payroll-flex-1 {
+  flex: 1;
+}
+
+.payroll-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+  padding-top: 12px;
+}
+
+.payroll-card-stat {
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+  padding: 14px;
+  background-color: #ffffff;
+}
+
+.payroll-stat-label {
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--text-muted, #64748b);
-  letter-spacing: 0.025em;
 }
 
-.payroll-kpi-value {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--color-primary, #0f172a);
-  margin-top: 0.25rem;
-  font-family: monospace;
-}
-
-.payroll-kpi-value.accent {
+.payroll-stat-value-success {
+  font-size: 20px;
+  font-weight: 900;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   color: #059669;
 }
 
-/* Tarjeta y formulario de simulación */
-.payroll-card {
-  background-color: var(--bg-card, #ffffff);
+.payroll-stat-value {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.payroll-filter-search {
+  flex: 1 1 200px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+}
+
+.payroll-filter-status {
+  flex: 0 0 160px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+}
+
+.payroll-filter-month {
+  flex: 0 0 130px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+}
+
+.payroll-filter-year {
+  flex: 0 0 100px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.payroll-audit-box {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  background-color: #f8fafc;
+  padding: 10px;
+  border-radius: 8px;
   border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-lg, 0.75rem);
-  padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
-.payroll-card-title {
-  font-size: 1rem;
+.payroll-audit-text {
+  font-size: 11px;
+}
+
+.payroll-actions-cell {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.payroll-pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+  align-items: center;
+}
+
+.payroll-payment-card {
+  background-color: #f8fafc;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.payroll-payment-monto {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.payroll-payment-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+  padding-top: 12px;
+}
+
+.text-mono-bold-blue {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 700;
-  color: var(--color-primary, #0f172a);
-  margin-bottom: 0.25rem;
+  color: #0284c7;
 }
 
-.payroll-card-subtitle {
-  font-size: 0.8125rem;
+.text-mono-bold-green {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  color: #059669;
+}
+
+.text-mono-subtle-slate {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   color: var(--text-muted, #64748b);
-}
-
-/* Estilos de Impresión para Recibo Oficial */
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  .printable-payroll-receipt,
-  .printable-payroll-receipt * {
-    visibility: visible;
-  }
-  .printable-payroll-receipt {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    padding: 20px;
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-  .no-print {
-    display: none !important;
-  }
 }

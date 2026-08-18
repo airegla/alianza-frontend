@@ -17,6 +17,7 @@ import { Badge } from '../ui/Badge';
 import { Modal } from '../ui/Modal';
 import { TwoCol, OneLine, FormSection } from '../ui/FormLayout';
 import { formatCurrency } from '../utils/formatters';
+import '../styles/PayrollPage.css';
 
 const ITEMS_PER_PAGE = 8;
 
@@ -222,8 +223,8 @@ export function PayrollPage() {
   const totalWorkloadPages = Math.ceil(filteredWorkload.length / ITEMS_PER_PAGE) || 1;
 
   const tableColumns = [
-    { key: 'id', label: 'ID', render: (r) => <span className="font-mono text-xs text-slate-500">#{r.id}</span> },
-    { key: 'teacher', label: 'Docente', render: (r) => <strong className="text-slate-800">{r.teacher?.lastName}, {r.teacher?.firstName}</strong> },
+    { key: 'id', label: 'ID', render: (r) => <span className="text-mono-subtle-slate">#{r.id}</span> },
+    { key: 'teacher', label: 'Docente', render: (r) => <strong>{r.teacher?.lastName}, {r.teacher?.firstName}</strong> },
     { key: 'period', label: 'Período', render: (r) => `${String(r.periodMonth).padStart(2,'0')}/${r.periodYear}` },
     { 
       key: 'baseCollectedAmount', 
@@ -231,7 +232,7 @@ export function PayrollPage() {
       align: 'right',
       render: (r) => {
         const rowCollected = Number(r.baseCollectedAmount || 0) || r.details?.reduce((sum, d) => sum + Number(d.collectedAmount || 0), 0) || 0;
-        return <span className="font-mono text-slate-600" style={{ fontWeight: 700 }}>{formatCurrency(rowCollected)}</span>;
+        return <span className="text-mono-subtle-slate" style={{ fontWeight: 700 }}>{formatCurrency(rowCollected)}</span>;
       }
     },
     { 
@@ -242,14 +243,14 @@ export function PayrollPage() {
         return <Badge variant="info">{totalTurns} turnos</Badge>;
       } 
     },
-    { key: 'netAmount', label: 'Monto Neto', render: (r) => <span className="font-mono font-bold text-emerald-700">{formatCurrency(Number(r.netAmount || 0))}</span> },
+    { key: 'netAmount', label: 'Monto Neto', render: (r) => <span className="text-mono-bold-green">{formatCurrency(Number(r.netAmount || 0))}</span> },
     { key: 'status', label: 'Estado', render: (r) => getStatusBadge(r.status) },
     { 
       key: 'actions', 
       label: 'Acciones', 
       align: 'right', 
       render: (r) => (
-        <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+        <div className="payroll-actions-cell">
           <Button size="sm" variant="outline" onClick={() => handleOpenDetail(r.id)} title="Ver Detalle">👁</Button>
           {r.status === 'DRAFT' && (
             <Button size="sm" variant="primary" onClick={() => handleApproveDraft(r)} title="Aprobar Liquidación">✔</Button>
@@ -267,21 +268,21 @@ export function PayrollPage() {
     { key: 'date', label: 'Fecha / Día', render: (r) => <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{r.date}</span> },
     { key: 'role', label: 'Rol / Función', render: (r) => <Badge variant={r.role === 'TITULAR' ? 'info' : 'warning'}>{r.role}</Badge> },
     { key: 'courseName', label: 'Comisión / Curso', render: (r) => <strong>{r.courseName} ({r.commissionName})</strong> },
-    { key: 'turns', label: 'Turnos', render: (r) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0284c7' }}>{r.turnsCount || 1} turno(s)</span> },
-    { key: 'hours', label: 'Eq. Horas', render: (r) => <span style={{ fontFamily: 'monospace', color: '#64748b' }}>{r.hours || (r.turnsCount ? r.turnsCount * 2 : 2)} hs</span> },
+    { key: 'turns', label: 'Turnos', render: (r) => <span className="text-mono-bold-blue">{r.turnsCount || 1} turno(s)</span> },
+    { key: 'hours', label: 'Eq. Horas', render: (r) => <span className="text-mono-subtle-slate">{r.hours || (r.turnsCount ? r.turnsCount * 2 : 2)} hs</span> },
     { 
       key: 'estimatedAmount', 
       label: 'Monto Estimado', 
       align: 'right', 
-      render: (r) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#059669' }}>{formatCurrency(Number(r.estimatedAmount || 0))}</span> 
+      render: (r) => <span className="text-mono-bold-green">{formatCurrency(Number(r.estimatedAmount || 0))}</span>
     },
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="payroll-page-container">
       <div>
-        <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Liquidación por Turno y Carga Horaria</h2>
-        <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Cálculo de haberes basado en turnos dictados y cobranza efectiva</p>
+        <h2 className="payroll-title">Liquidación por Turno y Carga Horaria</h2>
+        <p className="payroll-subtitle">Cálculo de haberes basado en turnos dictados y cobranza efectiva</p>
       </div>
 
       <OneLine gap={8}>
@@ -293,16 +294,7 @@ export function PayrollPage() {
           <button 
             key={t.k} 
             onClick={() => setActiveTab(t.k)} 
-            style={{ 
-              flex: '0 0 auto', 
-              padding: '8px 14px', 
-              borderRadius: '999px', 
-              border: '1px solid #cbd5e1', 
-              background: activeTab === t.k ? '#0f172a' : '#fff', 
-              color: activeTab === t.k ? '#38bdf8' : '#334155', 
-              fontWeight: 700, 
-              fontSize: '12px' 
-            }}
+            className={`payroll-tab-chip ${activeTab === t.k ? 'active' : ''}`}
           >
             {t.l}
           </button>
@@ -311,18 +303,18 @@ export function PayrollPage() {
 
       {activeTab === 'simulator' && (
         <FormSection title="Configuración de Liquidación" icon="⚙">
-          <form onSubmit={handlePreview} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <form onSubmit={handlePreview} className="payroll-form-space">
             <TwoCol>
               <div>
-                <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Docente</label>
-                <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} required>
+                <label className="payroll-field-label">Docente</label>
+                <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} className="payroll-select-full" required>
                   {teachers.map((t) => <option key={t.id} value={t.id}>{t.lastName}, {t.firstName}</option>)}
                 </select>
               </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Mes</label>
-                  <select value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <div className="payroll-flex-gap-8">
+                <div className="payroll-flex-1">
+                  <label className="payroll-field-label">Mes</label>
+                  <select value={month} onChange={(e) => setMonth(e.target.value)} className="payroll-select-full">
                     {[...Array(12)].map((_, i) => (
                       <option key={i + 1} value={i + 1}>
                         {String(i + 1).padStart(2, '0')} - {new Date(2026, i, 1).toLocaleString('es-ES', { month: 'long' }).toUpperCase()}
@@ -330,14 +322,14 @@ export function PayrollPage() {
                     ))}
                   </select>
                 </div>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Año</label>
-                  <input type="number" value={year} onChange={(e) => setYear(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'monospace', fontWeight: 700 }} required />
+                <div className="payroll-flex-1">
+                  <label className="payroll-field-label">Año</label>
+                  <input type="number" value={year} onChange={(e) => setYear(e.target.value)} className="payroll-input-mono" required />
                 </div>
               </div>
             </TwoCol>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+            <div className="payroll-form-actions">
               <Button type="submit" variant="primary" isLoading={loading}>🔍 Previsualizar Liquidación</Button>
             </div>
           </form>
@@ -345,39 +337,39 @@ export function PayrollPage() {
       )}
 
       {activeTab === 'history' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="payroll-form-space">
           <TwoCol>
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', background: '#fff' }}>
-              <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>💰 Total Liquidado</span>
-              <div style={{ fontSize: '20px', fontWeight: 900, fontFamily: 'monospace', color: '#059669' }}>{formatCurrency(totalPeriodLiquidated)}</div>
+            <div className="payroll-card-stat">
+              <span className="payroll-stat-label">💰 Total Liquidado</span>
+              <div className="payroll-stat-value-success">{formatCurrency(totalPeriodLiquidated)}</div>
             </div>
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', background: '#fff' }}>
-              <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>📄 Cantidad Recibos</span>
-              <div style={{ fontSize: '20px', fontWeight: 900 }}>{filteredPayrolls.length}</div>
+            <div className="payroll-card-stat">
+              <span className="payroll-stat-label">📄 Cantidad Recibos</span>
+              <div className="payroll-stat-value">{filteredPayrolls.length}</div>
             </div>
           </TwoCol>
 
           <FormSection title="Filtros histórico" icon="🔍">
             <OneLine>
-              <input type="text" placeholder="🔍 Docente o DNI..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }} style={{ flex: '1 1 200px', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
-              <select value={filterStatus} onChange={(e) => { setFilterStatus(e.target.value); setCurrentPage(1); }} style={{ flex: '0 0 160px', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <input type="text" placeholder="🔍 Docente o DNI..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }} className="payroll-filter-search" />
+              <select value={filterStatus} onChange={(e) => { setFilterStatus(e.target.value); setCurrentPage(1); }} className="payroll-filter-status">
                 <option value="">Todos Estados</option>
                 <option value="DRAFT">Borradores</option>
                 <option value="APPROVED">Aprobadas</option>
                 <option value="PAID">Pagadas</option>
               </select>
-              <select value={filterMonth} onChange={(e) => { setFilterMonth(e.target.value); setCurrentPage(1); }} style={{ flex: '0 0 130px', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <select value={filterMonth} onChange={(e) => { setFilterMonth(e.target.value); setCurrentPage(1); }} className="payroll-filter-month">
                 <option value="">Todos Meses</option>
                 {[...Array(12)].map((_, i) => <option key={i + 1} value={i + 1}>{String(i + 1).padStart(2, '0')}</option>)}
               </select>
-              <input type="number" value={filterYear} onChange={(e) => { setFilterYear(e.target.value); setCurrentPage(1); }} style={{ flex: '0 0 100px', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'monospace' }} />
+              <input type="number" value={filterYear} onChange={(e) => { setFilterYear(e.target.value); setCurrentPage(1); }} className="payroll-filter-year" />
             </OneLine>
             <div style={{ marginTop: '12px' }}>
               <Table columns={tableColumns} data={paginatedPayrolls} emptyMessage="No hay liquidaciones." />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '12px' }}>
+            <div className="payroll-pagination-bar">
               <span>Página {currentPage}/{totalPages}</span>
-              <div style={{ display: 'flex', gap: '6px' }}>
+              <div className="payroll-flex-gap-8">
                 <Button size="sm" variant="outline" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>Anterior</Button>
                 <Button size="sm" variant="outline" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>Siguiente</Button>
               </div>
@@ -387,31 +379,31 @@ export function PayrollPage() {
       )}
 
       {activeTab === 'workload' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="payroll-form-space">
           <FormSection title="Auditoría Carga por Turnos" icon="⏱">
             <TwoCol>
               <div>
-                <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Docente a Auditar</label>
-                <select value={auditTeacherId} onChange={(e) => setAuditTeacherId(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                <label className="payroll-field-label">Docente a Auditar</label>
+                <select value={auditTeacherId} onChange={(e) => setAuditTeacherId(e.target.value)} className="payroll-select-full">
                   {teachers.map((t) => <option key={t.id} value={t.id}>{t.lastName}, {t.firstName}</option>)}
                 </select>
               </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Mes</label>
-                  <select value={auditMonth} onChange={(e) => setAuditMonth(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <div className="payroll-flex-gap-8">
+                <div className="payroll-flex-1">
+                  <label className="payroll-field-label">Mes</label>
+                  <select value={auditMonth} onChange={(e) => setAuditMonth(e.target.value)} className="payroll-select-full">
                     {[...Array(12)].map((_, i) => <option key={i + 1} value={i + 1}>{String(i + 1).padStart(2, '0')}</option>)}
                   </select>
                 </div>
-                <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Año</label>
-                  <input type="number" value={auditYear} onChange={(e) => setAuditYear(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontFamily: 'monospace' }} />
+                <div className="payroll-flex-1">
+                  <label className="payroll-field-label">Año</label>
+                  <input type="number" value={auditYear} onChange={(e) => setAuditYear(e.target.value)} className="payroll-input-mono" />
                 </div>
               </div>
             </TwoCol>
             {auditData && (
-              <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'space-between', background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <span style={{ fontSize: '11px' }}>
+              <div className="payroll-audit-box">
+                <span className="payroll-audit-text">
                   Turnos Netos: <strong>{auditData.netTurns ?? auditData.workedTurns ?? (auditData.detail?.reduce((acc, r) => acc + (r.turnsCount || 1), 0) || 0)} turnos</strong> (Eq. <strong>{auditData.netHours || 0} hs</strong>) | Estimación: <strong>{formatCurrency(auditData.estimatedTotalAmount || auditData.estimatedSalary || 0)}</strong>
                 </span>
                 <Button variant="outline" size="sm" onClick={() => setIsSummaryModalOpen(true)}>📊 Ver Resumen</Button>
@@ -429,9 +421,9 @@ export function PayrollPage() {
                   setWorkloadFilter(e.target.value);
                   setWorkloadPage(1);
                 }} 
-                style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} 
+                className="payroll-filter-search"
               />
-              <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace', flex: '0 0 auto' }}>
+              <span className="text-mono-subtle-slate" style={{ fontSize: '11px', flex: '0 0 auto' }}>
                 {filteredWorkload.length} registros
               </span>
             </OneLine>
@@ -442,9 +434,9 @@ export function PayrollPage() {
                 emptyMessage="Sin registros para el período seleccionado." 
               />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '12px' }}>
+            <div className="payroll-pagination-bar">
               <span>Página {workloadPage}/{totalWorkloadPages}</span>
-              <div style={{ display: 'flex', gap: '6px' }}>
+              <div className="payroll-flex-gap-8">
                 <Button size="sm" variant="outline" disabled={workloadPage === 1} onClick={() => setWorkloadPage((p) => p - 1)}>Anterior</Button>
                 <Button size="sm" variant="outline" disabled={workloadPage === totalWorkloadPages} onClick={() => setWorkloadPage((p) => p + 1)}>Siguiente</Button>
               </div>
@@ -461,30 +453,31 @@ export function PayrollPage() {
           title={`Abonar Liquidación #${payrollToPay.id}`} 
           size="md"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '12px' }}>
-            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+          <div className="payroll-form-space" style={{ fontSize: '12px' }}>
+            <div className="payroll-payment-card">
               <div>Docente: <strong>{payrollToPay.teacher?.lastName}, {payrollToPay.teacher?.firstName}</strong></div>
-              <div>Período: <strong style={{ fontFamily: 'monospace' }}>{String(payrollToPay.periodMonth).padStart(2, '0')}/{payrollToPay.periodYear}</strong></div>
-              <div style={{ marginTop: '4px', fontSize: '14px' }}>
-                Monto a Pagar: <strong style={{ fontFamily: 'monospace', color: '#059669' }}>{formatCurrency(payrollToPay.netAmount)}</strong>
+              <div>Período: <strong className="text-mono-subtle-slate" style={{ color: 'inherit' }}>{String(payrollToPay.periodMonth).padStart(2, '0')}/{payrollToPay.periodYear}</strong></div>
+              <div className="payroll-payment-monto">
+                Monto a Pagar: <strong className="text-mono-bold-green">{formatCurrency(payrollToPay.netAmount)}</strong>
               </div>
             </div>
 
             <div>
-              <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
+              <label className="payroll-field-label">
                 Medio de Pago
               </label>
               <select 
                 value={paymentMethod} 
                 onChange={(e) => setPaymentMethod(e.target.value)} 
-                style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
+                className="payroll-select-full"
+                style={{ padding: '10px', fontWeight: 700 }}
               >
                 <option value="TRANSFER">🏦 Transferencia Bancaria</option>
                 <option value="CASH">💵 Efectivo (Caja Chica)</option>
               </select>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+            <div className="payroll-payment-modal-actions">
               <Button variant="outline" onClick={() => setIsPaymentModalOpen(false)} disabled={loading}>Cancelar</Button>
               <Button variant="primary" onClick={handleConfirmPayment} isLoading={loading}>Confirmar Pago</Button>
             </div>

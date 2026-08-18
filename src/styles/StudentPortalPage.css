@@ -1,145 +1,330 @@
 /**
  * Nombre: StudentPortalPage.css
  * Ruta relativa: frontend/src/styles/StudentPortalPage.css
- * Descripción: Estilos para el Portal de Autogestión del Alumno, pestañas de navegación, indicadores KPI, grilla semanal de horarios y ficha personal.
+ * Descripción: Estilos para el Portal de Autogestión del Alumno.
  */
 
-.student-portal.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px;
-  background-color: var(--bg-card, #ffffff);
-  border-radius: var(--radius-lg, 8px);
-  border: 1px solid var(--border-color, #e2e8f0);
-  box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.1));
-}
-
-/* Solapas / Tabs Modernas Homogéneas */
-.student-tabs-bar {
-  display: flex;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
-  padding-bottom: 0.5rem;
-  margin-bottom: 1.5rem;
-  overflow-x: auto;
-}
-
-.student-tab-btn {
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: 0.5rem;
-  color: #475569;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.student-tab-btn:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
-}
-
-.student-tab-btn.active {
-  background-color: var(--color-primary, #0f172a);
-  color: #38bdf8;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  font-weight: 700;
-}
-
-/* Indicadores KPIs */
-.kpi-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.kpi-card-portal {
-  background-color: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-lg, 8px);
-  padding: 16px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.kpi-card-title {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--text-muted, #64748b);
-  letter-spacing: 0.025em;
-}
-
-.kpi-card-value {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--color-primary, #0f172a);
-  margin-top: 4px;
-}
-
-.kpi-card-value.status-ok {
-  color: #059669;
-}
-
-.kpi-card-value.status-due {
-  color: #dc2626;
-}
-
-/* Grilla Semanal de Horarios */
-.schedule-grid-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-}
-
-.day-column-card {
-  background-color: #f8fafc;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-lg, 8px);
-  overflow: hidden;
+.student-portal-container {
   display: flex;
   flex-direction: column;
-  min-height: 280px;
+  gap: 16px;
 }
 
-.day-column-header {
-  background-color: var(--color-primary, #0f172a);
-  color: #38bdf8;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  text-align: center;
-  padding: 8px;
+.student-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
 }
 
-.class-slot-card {
+.student-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted, #64748b);
+}
+
+.student-profile-btn {
+  margin-left: auto;
+}
+
+.student-tab-chip {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color-hover, #cbd5e1);
   background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-left: 4px solid #0284c7;
-  border-radius: 6px;
-  padding: 10px;
-  margin: 8px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: #334155;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-/* Formulario Ficha Alumno */
-.profile-card {
+.student-tab-chip:hover {
   background-color: #f8fafc;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-lg, 8px);
-  padding: 20px;
 }
 
-.profile-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+.student-tab-chip.active {
+  background-color: #0f172a;
+  color: #38bdf8;
+}
+
+.student-section-space {
+  display: flex;
+  flex-direction: column;
   gap: 14px;
 }
 
-@media (max-width: 640px) {
-  .profile-form-grid {
-    grid-template-columns: 1fr;
-  }
+.student-status-card-ok {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #bbf7d0;
+  background-color: #f0fdf4;
+}
+
+.student-status-card-pending {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #fecdd3;
+  background-color: #fff1f2;
+}
+
+.student-status-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted, #64748b);
+}
+
+.student-status-val-ok {
+  font-size: 18px;
+  font-weight: 900;
+  color: #15803d;
+}
+
+.student-status-val-pending {
+  font-size: 18px;
+  font-weight: 900;
+  color: #be123c;
+}
+
+.student-balance-card {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background-color: #ffffff;
+}
+
+.student-balance-val-danger {
+  font-size: 18px;
+  font-weight: 900;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #e11d48;
+}
+
+.student-balance-val-success {
+  font-size: 18px;
+  font-weight: 900;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #059669;
+}
+
+.student-search-count {
+  font-size: 11px;
+  color: var(--text-muted, #64748b);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  flex: 0 0 auto;
+}
+
+.student-pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.student-pagination-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.student-course-card {
+  background-color: #ffffff;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.student-course-title {
+  font-weight: 700;
+  color: #0284c7;
+  font-size: 13px;
+}
+
+.student-course-info {
+  font-size: 12px;
+  color: #475569;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 8px;
+}
+
+.student-empty-courses {
+  text-align: center;
+  color: #94a3b8;
+  font-style: italic;
+  padding: 24px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+}
+
+.student-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.student-schedule-day-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.student-schedule-day-header {
+  background-color: #0f172a;
+  color: #38bdf8;
+  padding: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  text-align: center;
+}
+
+.student-schedule-day-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.student-schedule-empty {
+  text-align: center;
+  color: #94a3b8;
+  font-style: italic;
+  padding: 12px;
+  font-size: 11px;
+}
+
+.student-schedule-item {
+  background-color: #f8fafc;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.student-schedule-time {
+  font-size: 10px;
+  font-weight: 700;
+  background-color: #e0f2fe;
+  color: #0369a1;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+.student-schedule-course {
+  font-weight: 700;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.student-schedule-room {
+  font-size: 11px;
+  color: var(--text-muted, #64748b);
+}
+
+.student-schedule-teacher {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.student-kpi-presentism {
+  padding: 14px;
+  border-radius: 12px;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+}
+
+.student-kpi-val-blue {
+  font-size: 20px;
+  font-weight: 900;
+  color: #0284c7;
+}
+
+.student-kpi-attended {
+  padding: 14px;
+  border-radius: 12px;
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.student-kpi-val-green {
+  font-size: 20px;
+  font-weight: 900;
+  color: #16a34a;
+}
+
+.student-kpi-absent {
+  padding: 14px;
+  border-radius: 12px;
+  background-color: #fff1f2;
+  border: 1px solid #fecdd3;
+}
+
+.student-kpi-val-red {
+  font-size: 20px;
+  font-weight: 900;
+  color: #e11d48;
+}
+
+.student-table-container {
+  overflow-x: auto;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 10px;
+}
+
+.student-table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+}
+
+.student-table thead {
+  background-color: #0f172a;
+  color: #38bdf8;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.student-table th {
+  padding: 10px;
+}
+
+.student-table td {
+  padding: 10px;
+}
+
+.student-table tr {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.student-msg-success {
+  padding: 10px;
+  background-color: #dcfce7;
+  border: 1px solid #86efac;
+  color: #15803d;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.student-msg-error {
+  padding: 10px;
+  background-color: #ffe4e6;
+  border: 1px solid #fda4af;
+  color: #9f1239;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.student-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+  padding-top: 12px;
 }

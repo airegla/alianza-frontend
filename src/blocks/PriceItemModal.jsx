@@ -79,15 +79,16 @@ export default function PriceItemModal({ isOpen, onClose, mode = 'CREATE', initi
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`${mode === 'CREATE' ? 'Crear Nuevo' : mode === 'EDIT' ? 'Editar' : 'Detalle de'} Arancel`} size="md">
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '12px' }}>
+      <form onSubmit={handleSubmit} className="block-flex-col-gap">
         <FormSection title="Arancel" icon="🏷">
           <div>
-            <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Categoría</label>
+            <label className="modal-field-label">Categoría</label>
             <select
               disabled={isView}
               value={formData.itemType}
               onChange={(e) => setFormData({ ...formData, itemType: e.target.value })}
-              style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 600, background: isView ? '#f1f5f9' : '#fff' }}
+              className="modal-select-full"
+              style={{ fontWeight: 600, background: isView ? '#f1f5f9' : '#fff' }}
               required
             >
               {ITEM_TYPES.map((t) => (
@@ -98,12 +99,13 @@ export default function PriceItemModal({ isOpen, onClose, mode = 'CREATE', initi
 
           {(formData.itemType === 'COURSE_MONTHLY' || formData.itemType === 'CUOTA_CURSO') && (
             <div style={{ marginTop: '12px' }}>
-              <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Curso Específico</label>
+              <label className="modal-field-label">Curso Específico</label>
               <select
                 disabled={isView}
                 value={formData.courseId}
                 onChange={(e) => setFormData({ ...formData, courseId: e.target.value })}
-                style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', background: isView ? '#f1f5f9' : '#fff' }}
+                className="modal-select-full"
+                style={{ background: isView ? '#f1f5f9' : '#fff' }}
               >
                 <option value="">Aplica a todos los cursos...</option>
                 {courses.map((c) => (
@@ -137,7 +139,7 @@ export default function PriceItemModal({ isOpen, onClose, mode = 'CREATE', initi
           </TwoCol>
         </FormSection>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+        <div className="block-actions-right">
           <Button type="button" variant="outline" onClick={onClose}>{isView ? 'Cerrar' : 'Cancelar'}</Button>
           {!isView && (
             <Button type="submit" variant="primary" isLoading={submitting}>

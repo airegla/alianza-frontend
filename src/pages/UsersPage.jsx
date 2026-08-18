@@ -12,6 +12,7 @@ import { Table } from '../ui/Table';
 import { Badge } from '../ui/Badge';
 import { OneLine, FormSection } from '../ui/FormLayout';
 import UserFormModal from '../blocks/UserFormModal';
+import '../styles/UsersPage.css';
 
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
@@ -43,33 +44,33 @@ export default function UsersPage() {
   const handleFormSubmit = async (formData) => { try{ if(selectedUser) await updateUser(selectedUser.id, formData); else await createUser(formData); setIsModalOpen(false); fetchUsers(); } catch{} };
 
   const columns = [
-    { key:'dni', label:'DNI', render:(row)=> <span style={{ fontFamily:'monospace', fontWeight:600 }}>{row.dni||'-'}</span> },
+    { key:'dni', label:'DNI', render:(row)=> <span className="text-mono" style={{ fontWeight: 600 }}>{row.dni||'-'}</span> },
     { key:'fullName', label:'Nombre Completo', render:(row)=> <strong>{row.lastName}, {row.firstName}</strong> },
-    { key:'email', label:'Email', render:(row)=> <span style={{ fontFamily:'monospace', color:'#64748b' }}>{row.email}</span> },
-    { key:'roles', label:'Roles', render:(row)=> <div style={{ display:'flex', flexWrap:'wrap', gap:'4px' }}>{(row.roles||[]).map((role)=> <Badge key={role} variant={role==='ADMIN'? 'danger': role==='SOCIO'? 'info': role==='PROFESOR'? 'warning':'default'} showDot>{role}</Badge>)}</div> },
+    { key:'email', label:'Email', render:(row)=> <span className="text-mono-subtle">{row.email}</span> },
+    { key:'roles', label:'Roles', render:(row)=> <div className="users-badge-group">{(row.roles||[]).map((role)=> <Badge key={role} variant={role==='ADMIN'? 'danger': role==='SOCIO'? 'info': role==='PROFESOR'? 'warning':'default'} showDot>{role}</Badge>)}</div> },
     { key:'active', label:'Estado', render:(row)=> <Badge variant={row.active? 'success':'warning'} showDot>{row.active? 'Activo':'Inactivo'}</Badge> },
-    { key:'actions', label:'Acciones', align:'right', render:(row)=> <div style={{ display:'flex', gap:'4px', justifyContent:'flex-end' }}><Button variant="outline" size="sm" onClick={()=>handleEdit(row)}>✏ Editar</Button><Button variant={row.active? 'danger':'success'} size="sm" onClick={()=>handleToggleStatus(row.id)}>{row.active? '🚫 Desactivar':'✅ Activar'}</Button></div> },
+    { key:'actions', label:'Acciones', align:'right', render:(row)=> <div className="users-actions-cell"><Button variant="outline" size="sm" onClick={()=>handleEdit(row)}>✏ Editar</Button><Button variant={row.active? 'danger':'success'} size="sm" onClick={()=>handleToggleStatus(row.id)}>{row.active? '🚫 Desactivar':'✅ Activar'}</Button></div> },
   ];
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:'16px' }}>
+    <div className="users-page">
       <OneLine>
-        <div><h2 style={{ margin:0, fontSize:'18px', fontWeight:800 }}>Gestión de Usuarios y Socios</h2><p style={{ margin:0, fontSize:'12px', color:'#64748b' }}>Cuentas, perfiles y estados institucionales</p></div>
-        <Button variant="primary" onClick={handleCreate} style={{ marginLeft:'auto' }}>➕ Nuevo Usuario</Button>
+        <div><h2 className="users-title">Gestión de Usuarios y Socios</h2><p className="users-subtitle">Cuentas, perfiles y estados institucionales</p></div>
+        <Button variant="primary" onClick={handleCreate} className="users-create-btn">➕ Nuevo Usuario</Button>
       </OneLine>
 
       <FormSection title="Filtros" icon="🔍">
         <OneLine>
           <Input placeholder="🔍 Buscar por nombre, DNI o email..." value={search} onChange={(e)=>setSearch(e.target.value)} />
-          <select value={roleFilter} onChange={(e)=>setRoleFilter(e.target.value)} style={{ flex:'0 0 180px', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1' }}><option value="">Todos los Roles</option><option value="ADMIN">Admin</option><option value="PROFESOR">Profesor</option><option value="ESTUDIANTE">Estudiante</option><option value="SOCIO">Socio</option></select>
+          <select value={roleFilter} onChange={(e)=>setRoleFilter(e.target.value)} className="users-role-select"><option value="">Todos los Roles</option><option value="ADMIN">Admin</option><option value="PROFESOR">Profesor</option><option value="ESTUDIANTE">Estudiante</option><option value="SOCIO">Socio</option></select>
         </OneLine>
       </FormSection>
 
       <FormSection title={`Usuarios (${pagination.totalItems||users.length})`} icon="👥">
         <Table columns={columns} data={users} loading={loading} emptyMessage="No se encontraron usuarios." />
-        <div style={{ display:'flex', justifyContent:'space-between', marginTop:'12px', fontSize:'12px', alignItems:'center' }}>
-          <div style={{ color:'#64748b' }}>Página <strong>{pagination.page}</strong> de <strong>{pagination.totalPages||1}</strong>{pagination.totalItems>0 && <span> ({pagination.totalItems} registros)</span>}</div>
-          <div style={{ display:'flex', gap:'8px' }}><Button variant="outline" size="sm" disabled={pagination.page<=1||loading} onClick={()=>handlePageChange(pagination.page-1)}>◀ Anterior</Button><Button variant="outline" size="sm" disabled={pagination.page>=(pagination.totalPages||1)||loading} onClick={()=>handlePageChange(pagination.page+1)}>Siguiente ▶</Button></div>
+        <div className="users-pagination-bar">
+          <div className="users-pagination-info">Página <strong>{pagination.page}</strong> de <strong>{pagination.totalPages||1}</strong>{pagination.totalItems>0 && <span> ({pagination.totalItems} registros)</span>}</div>
+          <div className="users-pagination-controls"><Button variant="outline" size="sm" disabled={pagination.page<=1||loading} onClick={()=>handlePageChange(pagination.page-1)}>◀ Anterior</Button><Button variant="outline" size="sm" disabled={pagination.page>=(pagination.totalPages||1)||loading} onClick={()=>handlePageChange(pagination.page+1)}>Siguiente ▶</Button></div>
         </div>
       </FormSection>
 

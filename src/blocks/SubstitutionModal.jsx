@@ -63,11 +63,11 @@ export default function SubstitutionModal({ isOpen, onClose, onSubmit, commissio
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Registrar Suplencia / Reemplazo por Turno">
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '12px' }}>
-        {error && <div style={{ padding: '10px', background: '#fff1f2', border: '1px solid #fecdd3', color: '#9f1239', borderRadius: '8px', fontWeight: 700 }}>{error}</div>}
+      <form onSubmit={handleSubmit} className="block-flex-col-gap">
+        {error && <div className="modal-alert-error">{error}</div>}
 
         <FormSection title="Comisión y Fecha" icon="📚">
-          <select style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={formData.commissionId} onChange={(e) => handleCommissionChange(e.target.value)} required>
+          <select className="modal-select-full" value={formData.commissionId} onChange={(e) => handleCommissionChange(e.target.value)} required>
             {commissions.map((c) => <option key={c.id} value={c.id}>{c.course?.name} - {c.name}</option>)}
           </select>
           <div style={{ height: '8px' }} />
@@ -77,15 +77,15 @@ export default function SubstitutionModal({ isOpen, onClose, onSubmit, commissio
         <FormSection title="Docentes Involucrados" icon="👨‍🏫">
           <TwoCol>
             <div>
-              <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Docente Titular</label>
-              <select style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={formData.originalTeacherId} onChange={(e) => setFormData({ ...formData, originalTeacherId: e.target.value })} required>
+              <label className="modal-field-label">Docente Titular</label>
+              <select className="modal-select-full" value={formData.originalTeacherId} onChange={(e) => setFormData({ ...formData, originalTeacherId: e.target.value })} required>
                 <option value="">Seleccionar Titular</option>
                 {teachers.map((t) => <option key={t.id} value={t.id}>{t.lastName}, {t.firstName}</option>)}
               </select>
             </div>
             <div>
-              <label style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Docente Suplente</label>
-              <select style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }} value={formData.substituteTeacherId} onChange={(e) => setFormData({ ...formData, substituteTeacherId: e.target.value })} required>
+              <label className="modal-field-label">Docente Suplente</label>
+              <select className="modal-select-full" value={formData.substituteTeacherId} onChange={(e) => setFormData({ ...formData, substituteTeacherId: e.target.value })} required>
                 <option value="">Seleccionar Suplente</option>
                 {teachers.filter((t) => t.id !== Number(formData.originalTeacherId)).map((t) => <option key={t.id} value={t.id}>{t.lastName}, {t.firstName}</option>)}
               </select>
@@ -95,13 +95,13 @@ export default function SubstitutionModal({ isOpen, onClose, onSubmit, commissio
           <TwoCol>
             <div>
               <Input label="Turnos a Liquidar" type="number" min="1" step="1" value={formData.turnsWorked} onChange={(e) => setFormData({ ...formData, turnsWorked: e.target.value })} required />
-              <span style={{ fontSize: '10px', color: '#64748b', marginTop: '2px', display: 'block' }}>Equivalente a {(Number(formData.turnsWorked) || 1) * 2} hs reloj</span>
+              <span className="text-mono-subtle" style={{ fontSize: '10px', marginTop: '2px', display: 'block' }}>Equivalente a {(Number(formData.turnsWorked) || 1) * 2} hs reloj</span>
             </div>
             <Input label="Motivo / Observaciones" placeholder="Ej: Licencia médica" value={formData.reason} onChange={(e) => setFormData({ ...formData, reason: e.target.value })} />
           </TwoCol>
         </FormSection>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+        <div className="block-actions-right">
           <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="primary" isLoading={submitting}>🔄 Confirmar Reemplazo</Button>
         </div>

@@ -20,6 +20,7 @@ import AttendanceModal from '../blocks/AttendanceModal';
 import PayrollDetailModal from '../blocks/PayrollDetailModal';
 import WorkHoursSummaryModal from '../blocks/WorkHoursSummaryModal';
 import { formatCurrency } from '../utils/formatters';
+import '../styles/TeacherDashboardPage.css';
 
 const DAYS_MAP = { 1:'Lunes',2:'Martes',3:'Miércoles',4:'Jueves',5:'Viernes',6:'Sábado',7:'Domingo' };
 const MONTHS_LIST = [{id:1,name:'Enero'},{id:2,name:'Febrero'},{id:3,name:'Marzo'},{id:4,name:'Abril'},{id:5,name:'Mayo'},{id:6,name:'Junio'},{id:7,name:'Julio'},{id:8,name:'Agosto'},{id:9,name:'Septiembre'},{id:10,name:'Octubre'},{id:11,name:'Noviembre'},{id:12,name:'Diciembre'}];
@@ -176,13 +177,13 @@ export default function TeacherDashboardPage() {
   const selectedCommObj = commissions.find((c) => Number(c.id) === Number(selectedCommissionId));
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:'16px' }}>
+    <div className="teacher-page-container">
       <OneLine>
         <div>
-          <h2 style={{ margin:0, fontSize:'18px', fontWeight:800 }}>Panel del Docente</h2>
-          <p style={{ margin:0, fontSize:'12px', color:'#64748b' }}>Comisiones, asistencias, reemplazos y haberes por turno</p>
+          <h2 className="teacher-title">Panel del Docente</h2>
+          <p className="teacher-subtitle">Comisiones, asistencias, reemplazos y haberes por turno</p>
         </div>
-        <div style={{ marginLeft:'auto', display:'flex', gap:'8px' }}>
+        <div className="teacher-header-actions">
           <Button variant="outline" size="sm" onClick={() => setIsProfileModalOpen(true)}>👤 Mi Ficha</Button>
           <Button variant="primary" size="sm" onClick={() => setIsSubModalOpen(true)}>➕ Registrar Suplencia</Button>
         </div>
@@ -198,16 +199,7 @@ export default function TeacherDashboardPage() {
           <button 
             key={t.k} 
             onClick={() => setActiveTab(t.k)} 
-            style={{ 
-              flex:'0 0 auto', 
-              padding:'8px 14px', 
-              borderRadius:'999px', 
-              border:'1px solid #cbd5e1', 
-              background: activeTab === t.k ? '#0f172a' : '#fff', 
-              color: activeTab === t.k ? '#38bdf8' : '#334155', 
-              fontWeight:700, 
-              fontSize:'12px' 
-            }}
+            className={`teacher-tab-chip ${activeTab === t.k ? 'active' : ''}`}
           >
             {t.l}
           </button>
@@ -215,19 +207,19 @@ export default function TeacherDashboardPage() {
       </OneLine>
 
       {activeTab === 'schedule' && (
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))', gap:'12px' }}>
+        <div className="teacher-comm-grid">
           {commissions.map((c) => (
-            <div key={c.id} style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:'12px', padding:'14px', display:'flex', flexDirection:'column', gap:'8px' }}>
+            <div key={c.id} className="teacher-comm-card">
               <OneLine>
-                <span style={{ fontWeight:700, color:'#0284c7', fontSize:'13px' }}>{c.course?.name}</span>
-                <span style={{ fontFamily:'monospace', fontSize:'11px', background:'#f1f5f9', padding:'2px 8px', borderRadius:'999px' }}>{c.name}</span>
+                <span className="teacher-comm-title">{c.course?.name}</span>
+                <span className="teacher-comm-code">{c.name}</span>
               </OneLine>
-              <div style={{ fontSize:'12px', color:'#475569' }}>
+              <div className="teacher-comm-details">
                 <div>📍 Aula: {c.room?.name || 'Por asignar'}</div>
                 <div>🗓 Turno: {DAYS_MAP[c.dayOfWeek]} ({c.startTime}-{c.endTime})</div>
                 <div>👥 Cupo: {c.quota} alumnos</div>
               </div>
-              <div style={{ display:'flex', justifyContent:'flex-end', borderTop:'1px solid #f1f5f9', paddingTop:'8px' }}>
+              <div className="teacher-comm-footer">
                 <Button size="sm" variant="primary" onClick={() => { setSelectedCommissionId(String(c.id)); setActiveTab('attendance'); }}>
                   📋 Tomar Asistencia
                 </Button>
@@ -238,15 +230,15 @@ export default function TeacherDashboardPage() {
       )}
 
       {activeTab === 'attendance' && (
-        <div style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
+        <div className="teacher-section-space">
           <OneLine gap={8}>
-            <button onClick={() => setAttendanceSubTab('sheet')} style={{ padding:'6px 12px', borderRadius:'999px', border:'1px solid #cbd5e1', background: attendanceSubTab === 'sheet' ? '#0f172a' : '#fff', color: attendanceSubTab === 'sheet' ? '#38bdf8' : '#334155', fontWeight:700, fontSize:'11px' }}>Planilla del Día</button>
-            <button onClick={() => setAttendanceSubTab('history')} style={{ padding:'6px 12px', borderRadius:'999px', border:'1px solid #cbd5e1', background: attendanceSubTab === 'history' ? '#0f172a' : '#fff', color: attendanceSubTab === 'history' ? '#38bdf8' : '#334155', fontWeight:700, fontSize:'11px' }}>Historial ({attendanceHistory.length})</button>
+            <button onClick={() => setAttendanceSubTab('sheet')} className={`teacher-subtab-chip ${attendanceSubTab === 'sheet' ? 'active' : ''}`}>Planilla del Día</button>
+            <button onClick={() => setAttendanceSubTab('history')} className={`teacher-subtab-chip ${attendanceSubTab === 'history' ? 'active' : ''}`}>Historial ({attendanceHistory.length})</button>
           </OneLine>
           {attendanceSaveMsg && (
-            <div style={{ padding:'10px', background:'#dcfce7', border:'1px solid #86efac', borderRadius:'8px', color:'#15803d', fontWeight:700, fontSize:'12px', display:'flex', justifyContent:'space-between' }}>
+            <div className="teacher-msg-success">
               <span>{attendanceSaveMsg}</span>
-              <button onClick={() => setAttendanceSaveMsg(null)} style={{ background:'none', border:'none', fontWeight:800 }}>✕</button>
+              <button onClick={() => setAttendanceSaveMsg(null)} className="teacher-msg-close">✕</button>
             </div>
           )}
 
@@ -254,41 +246,41 @@ export default function TeacherDashboardPage() {
             <FormSection title="Planilla de Asistencia" icon="📋">
               <TwoCol>
                 <div>
-                  <label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Comisión</label>
-                  <select value={selectedCommissionId} onChange={(e) => { setSelectedCommissionId(e.target.value); setSheetPage(1); }} style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1', fontWeight:700 }}>
+                  <label className="teacher-field-label">Comisión</label>
+                  <select value={selectedCommissionId} onChange={(e) => { setSelectedCommissionId(e.target.value); setSheetPage(1); }} className="teacher-select-full">
                     <option value="">-- Seleccione --</option>
                     {commissions.map((c) => <option key={c.id} value={c.id}>{c.course?.name} ({c.name})</option>)}
                   </select>
                 </div>
                 <div style={{ display:'flex', gap:'8px' }}>
                   <div style={{ flex:1 }}>
-                    <label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Fecha</label>
+                    <label className="teacher-field-label">Fecha</label>
                     <Input type="date" value={attendanceDate} onChange={(e) => setAttendanceDate(e.target.value)} />
                   </div>
                   <div style={{ flex:1 }}>
-                    <label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Buscar Alumno</label>
+                    <label className="teacher-field-label">Buscar Alumno</label>
                     <Input placeholder="Alumno o DNI..." value={sheetSearchTerm} onChange={(e) => { setSheetSearchTerm(e.target.value); setSheetPage(1); }} />
                   </div>
                 </div>
               </TwoCol>
-              <div style={{ marginTop:'12px', border:'1px solid #e2e8f0', borderRadius:'10px', overflow:'hidden' }}>
-                <table style={{ width:'100%', fontSize:'12px', borderCollapse:'collapse' }}>
-                  <thead style={{ background:'#0f172a', color:'#38bdf8', fontSize:'11px', textTransform:'uppercase' }}>
+              <div className="teacher-table-container">
+                <table className="teacher-table">
+                  <thead>
                     <tr>
-                      <th style={{ padding:'10px', textAlign:'left' }}>DNI</th>
-                      <th style={{ padding:'10px', textAlign:'left' }}>Alumno</th>
-                      <th style={{ padding:'10px', textAlign:'center' }}>Estado</th>
+                      <th style={{ textAlign:'left' }}>DNI</th>
+                      <th style={{ textAlign:'left' }}>Alumno</th>
+                      <th style={{ textAlign:'center' }}>Estado</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedSheetStudents.length > 0 ? paginatedSheetStudents.map((item) => (
-                      <tr key={item.student.id} style={{ borderBottom:'1px solid #f1f5f9' }}>
-                        <td style={{ padding:'10px', fontFamily:'monospace', fontWeight:600 }}>{item.student.dni}</td>
-                        <td style={{ padding:'10px', fontWeight:700 }}>{item.student.lastName}, {item.student.firstName}</td>
-                        <td style={{ padding:'10px', textAlign:'center' }}>
-                          <div style={{ display:'flex', gap:'4px', justifyContent:'center' }}>
+                      <tr key={item.student.id}>
+                        <td className="text-mono-bold">{item.student.dni}</td>
+                        <td style={{ fontWeight:700 }}>{item.student.lastName}, {item.student.firstName}</td>
+                        <td style={{ textAlign:'center' }}>
+                          <div className="teacher-attendance-btns">
                             {['PRESENT','ABSENT','JUSTIFIED'].map((s) => (
-                              <button key={s} type="button" onClick={() => setAttendanceStudents((prev) => prev.map((st) => st.student.id === item.student.id ? {...st, attendance:{...st.attendance, status:s}} : st))} style={{ padding:'4px 8px', borderRadius:'999px', border:'1px solid #cbd5e1', background: item.attendance.status === s ? (s === 'PRESENT' ? '#dcfce7' : s === 'ABSENT' ? '#ffe4e6' : '#fef9c3') : '#fff', fontWeight:700, fontSize:'10px' }}>
+                              <button key={s} type="button" onClick={() => setAttendanceStudents((prev) => prev.map((st) => st.student.id === item.student.id ? {...st, attendance:{...st.attendance, status:s}} : st))} className={`teacher-attendance-btn ${item.attendance.status === s ? s.toLowerCase() : 'inactive'}`}>
                                 {s === 'PRESENT' ? 'Presente' : s === 'ABSENT' ? 'Ausente' : 'Justif'}
                               </button>
                             ))}
@@ -311,32 +303,32 @@ export default function TeacherDashboardPage() {
             <FormSection title="Historial de Fechas" icon="📅">
               <TwoCol>
                 <div style={{ display:'flex', gap:'8px' }}>
-                  <div style={{ flex:1 }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Desde</label><Input type="date" value={historyStartDate} onChange={(e) => { setHistoryStartDate(e.target.value); setHistoryPage(1); }} /></div>
-                  <div style={{ flex:1 }}><label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Hasta</label><Input type="date" value={historyEndDate} onChange={(e) => { setHistoryEndDate(e.target.value); setHistoryPage(1); }} /></div>
+                  <div style={{ flex:1 }}><label className="teacher-field-label">Desde</label><Input type="date" value={historyStartDate} onChange={(e) => { setHistoryStartDate(e.target.value); setHistoryPage(1); }} /></div>
+                  <div style={{ flex:1 }}><label className="teacher-field-label">Hasta</label><Input type="date" value={historyEndDate} onChange={(e) => { setHistoryEndDate(e.target.value); setHistoryPage(1); }} /></div>
                 </div>
                 <Input placeholder="Buscar fecha Ej: 2026-03..." value={historySearchTerm} onChange={(e) => { setHistorySearchTerm(e.target.value); setHistoryPage(1); }} />
               </TwoCol>
-              <div style={{ marginTop:'12px', border:'1px solid #e2e8f0', borderRadius:'10px', overflowX:'auto' }}>
-                <table style={{ width:'100%', fontSize:'12px', borderCollapse:'collapse' }}>
-                  <thead style={{ background:'#0f172a', color:'#38bdf8', fontSize:'11px', textTransform:'uppercase' }}>
+              <div className="teacher-table-container">
+                <table className="teacher-table">
+                  <thead>
                     <tr>
-                      <th style={{ padding:'10px' }}>Fecha</th>
-                      <th style={{ padding:'10px', textAlign:'center' }}>Pres</th>
-                      <th style={{ padding:'10px', textAlign:'center' }}>Aus</th>
-                      <th style={{ padding:'10px', textAlign:'center' }}>Just</th>
-                      <th style={{ padding:'10px', textAlign:'center' }}>Total</th>
-                      <th style={{ padding:'10px', textAlign:'right' }}>Acciones</th>
+                      <th>Fecha</th>
+                      <th style={{ textAlign:'center' }}>Pres</th>
+                      <th style={{ textAlign:'center' }}>Aus</th>
+                      <th style={{ textAlign:'center' }}>Just</th>
+                      <th style={{ textAlign:'center' }}>Total</th>
+                      <th style={{ textAlign:'right' }}>Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedHistory.length > 0 ? paginatedHistory.map((row) => (
-                      <tr key={row.date} style={{ borderBottom:'1px solid #f1f5f9' }}>
-                        <td style={{ padding:'10px', fontFamily:'monospace', fontWeight:700 }}>{row.date}</td>
-                        <td style={{ padding:'10px', textAlign:'center', fontWeight:700, color:'#16a34a' }}>{row.present}</td>
-                        <td style={{ padding:'10px', textAlign:'center', fontWeight:700, color:'#e11d48' }}>{row.absent}</td>
-                        <td style={{ padding:'10px', textAlign:'center', fontWeight:700, color:'#ca8a04' }}>{row.justified}</td>
-                        <td style={{ padding:'10px', textAlign:'center', fontFamily:'monospace', fontWeight:700 }}>{row.total}</td>
-                        <td style={{ padding:'10px', textAlign:'right' }}>
+                      <tr key={row.date}>
+                        <td className="text-mono-bold">{row.date}</td>
+                        <td style={{ textAlign:'center', fontWeight:700, color:'#16a34a' }}>{row.present}</td>
+                        <td style={{ textAlign:'center', fontWeight:700, color:'#e11d48' }}>{row.absent}</td>
+                        <td style={{ textAlign:'center', fontWeight:700, color:'#ca8a04' }}>{row.justified}</td>
+                        <td className="text-mono-bold" style={{ textAlign:'center' }}>{row.total}</td>
+                        <td style={{ textAlign:'right' }}>
                           <div style={{ display:'flex', gap:'4px', justifyContent:'flex-end' }}>
                             <Button size="sm" variant="outline" onClick={() => handleOpenHistoryModal(row.date,'VIEW')}>👁 Ver</Button>
                             <Button size="sm" variant="accent" onClick={() => handleOpenHistoryModal(row.date,'EDIT')}>✏ Editar</Button>
@@ -353,27 +345,27 @@ export default function TeacherDashboardPage() {
       )}
 
       {activeTab === 'hours' && (
-        <div style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
+        <div className="teacher-section-space">
           <FormSection title="Filtros Carga por Turnos" icon="⏱">
             <TwoCol>
               <div style={{ display:'flex', gap:'8px' }}>
                 {isAdmin && teachers.length > 0 && (
                   <div style={{ flex:1 }}>
-                    <label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Docente</label>
-                    <select value={selectedTeacherId} onChange={(e) => setSelectedTeacherId(e.target.value)} style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1', fontWeight:700 }}>
+                    <label className="teacher-field-label">Docente</label>
+                    <select value={selectedTeacherId} onChange={(e) => setSelectedTeacherId(e.target.value)} className="teacher-select-full">
                       {teachers.map((t) => <option key={t.id} value={t.id}>{t.lastName}, {t.firstName}</option>)}
                     </select>
                   </div>
                 )}
                 <div style={{ flex:1 }}>
-                  <label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Mes</label>
-                  <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1' }}>
+                  <label className="teacher-field-label">Mes</label>
+                  <select value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} className="teacher-select-full" style={{ fontWeight: 400 }}>
                     {MONTHS_LIST.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                   </select>
                 </div>
                 <div style={{ width:'90px' }}>
-                  <label style={{ fontSize:'11px', fontWeight:700, textTransform:'uppercase' }}>Año</label>
-                  <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #cbd5e1' }}>
+                  <label className="teacher-field-label">Año</label>
+                  <select value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} className="teacher-select-full" style={{ fontWeight: 400 }}>
                     <option value={2026}>2026</option>
                     <option value={2025}>2025</option>
                   </select>
@@ -387,19 +379,19 @@ export default function TeacherDashboardPage() {
           </FormSection>
 
           <ThreeCol>
-            <div style={{ padding:'12px', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:'12px' }}>
-              <span style={{ fontSize:'10px', fontWeight:700, textTransform:'uppercase', color:'#64748b' }}>Turnos Trabajados Netos</span>
-              <div style={{ fontSize:'18px', fontWeight:800, color:'#0284c7' }}>{workedHours?.netTurns || workedHours?.workedTurns || 0} turnos</div>
-              <span style={{ fontSize:'11px', color:'#64748b', fontFamily:'monospace' }}>Equivalente a {workedHours?.netHours || 0} hs reloj</span>
+            <div className="teacher-card-kpi-slate">
+              <span className="teacher-kpi-label">Turnos Trabajados Netos</span>
+              <div className="teacher-kpi-val-blue">{workedHours?.netTurns || workedHours?.workedTurns || 0} turnos</div>
+              <span className="text-mono-subtle" style={{ fontSize:'11px' }}>Equivalente a {workedHours?.netHours || 0} hs reloj</span>
             </div>
-            <div style={{ padding:'12px', background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:'12px' }}>
-              <span style={{ fontSize:'10px', fontWeight:700, textTransform:'uppercase', color:'#64748b' }}>Valor Hora Ponderado (Est.)</span>
-              <div style={{ fontFamily:'monospace', fontWeight:800, fontSize:'16px' }}>{formatCurrency(workedHours?.hourlyRate || 0)}</div>
+            <div className="teacher-card-kpi-slate">
+              <span className="teacher-kpi-label">Valor Hora Ponderado (Est.)</span>
+              <div className="teacher-kpi-val-mono">{formatCurrency(workedHours?.hourlyRate || 0)}</div>
               <span style={{ fontSize:'11px', color:'#64748b' }}>Incluye titulares y suplencias</span>
             </div>
-            <div style={{ padding:'12px', background:'#0f172a', borderRadius:'12px', color:'#fff' }}>
-              <span style={{ fontSize:'10px', fontWeight:700, textTransform:'uppercase', color:'#38bdf8' }}>Estimación Total Haberes</span>
-              <div style={{ fontFamily:'monospace', fontWeight:900, fontSize:'18px', color:'#34d399' }}>{formatCurrency(workedHours?.estimatedTotalAmount || 0)}</div>
+            <div className="teacher-card-kpi-dark">
+              <span className="teacher-kpi-label-cyan">Estimación Total Haberes</span>
+              <div className="teacher-kpi-val-green">{formatCurrency(workedHours?.estimatedTotalAmount || 0)}</div>
             </div>
           </ThreeCol>
         </div>
@@ -407,25 +399,25 @@ export default function TeacherDashboardPage() {
 
       {activeTab === 'payrolls' && (
         <FormSection title="Historial Liquidaciones Recibidas" icon="💵">
-          <div style={{ border:'1px solid #e2e8f0', borderRadius:'10px', overflowX:'auto' }}>
-            <table style={{ width:'100%', fontSize:'12px', borderCollapse:'collapse' }}>
-              <thead style={{ background:'#0f172a', color:'#38bdf8', fontSize:'11px', textTransform:'uppercase' }}>
+          <div className="teacher-table-container">
+            <table className="teacher-table">
+              <thead>
                 <tr>
-                  <th style={{ padding:'10px' }}>Período</th>
-                  <th style={{ padding:'10px' }}>Turnos</th>
-                  <th style={{ padding:'10px' }}>Monto Neto</th>
-                  <th style={{ padding:'10px' }}>Estado</th>
-                  <th style={{ padding:'10px', textAlign:'right' }}>Acción</th>
+                  <th>Período</th>
+                  <th>Turnos</th>
+                  <th>Monto Neto</th>
+                  <th>Estado</th>
+                  <th style={{ textAlign:'right' }}>Acción</th>
                 </tr>
               </thead>
               <tbody>
                 {payrolls.map((p) => (
-                  <tr key={p.id} style={{ borderBottom:'1px solid #f1f5f9' }}>
-                    <td style={{ padding:'10px', fontWeight:700 }}>{String(p.periodMonth).padStart(2,'0')}/{p.periodYear}</td>
-                    <td style={{ padding:'10px', fontFamily:'monospace', fontWeight:700 }}>{p.workedTurns || p.totalTurns || 0} turnos</td>
-                    <td style={{ padding:'10px', fontFamily:'monospace', fontWeight:700, color:'#059669' }}>{formatCurrency(p.netAmount)}</td>
-                    <td style={{ padding:'10px' }}>{renderStatusBadge(p.status)}</td>
-                    <td style={{ padding:'10px', textAlign:'right' }}>
+                  <tr key={p.id}>
+                    <td style={{ fontWeight:700 }}>{String(p.periodMonth).padStart(2,'0')}/{p.periodYear}</td>
+                    <td className="text-mono-bold">{p.workedTurns || p.totalTurns || 0} turnos</td>
+                    <td className="text-mono-success">{formatCurrency(p.netAmount)}</td>
+                    <td>{renderStatusBadge(p.status)}</td>
+                    <td style={{ textAlign:'right' }}>
                       <Button size="sm" variant="outline" onClick={() => setSelectedPayroll(p)}>👁 Ver Recibo</Button>
                     </td>
                   </tr>
@@ -438,8 +430,8 @@ export default function TeacherDashboardPage() {
 
       {/* Modal Ficha Docente */}
       <Modal isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} title="👤 Mi Ficha Personal Docente" size="md">
-        {profileMsg && <div style={{ padding:'10px', background:'#e0f2fe', border:'1px solid #7dd3fc', color:'#0369a1', borderRadius:'8px', fontWeight:700, fontSize:'12px', marginBottom:'12px' }}>{profileMsg}</div>}
-        <form onSubmit={handleSaveProfile} style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
+        {profileMsg && <div className="teacher-msg-info">{profileMsg}</div>}
+        <form onSubmit={handleSaveProfile} className="teacher-section-space">
           <TwoCol>
             <Input label="Nombre" value={profileForm.firstName} onChange={(e) => setProfileForm({...profileForm, firstName:e.target.value})} required />
             <Input label="Apellido" value={profileForm.lastName} onChange={(e) => setProfileForm({...profileForm, lastName:e.target.value})} required />
@@ -449,7 +441,7 @@ export default function TeacherDashboardPage() {
             <Input label="Teléfono" value={profileForm.phone} onChange={(e) => setProfileForm({...profileForm, phone:e.target.value})} />
           </TwoCol>
           <Input label="Email Contacto" type="email" value={profileForm.email} onChange={(e) => setProfileForm({...profileForm, email:e.target.value})} required />
-          <div style={{ display:'flex', justifyContent:'flex-end', gap:'8px', borderTop:'1px solid #e2e8f0', paddingTop:'12px' }}>
+          <div className="teacher-modal-actions">
             <Button type="button" variant="outline" onClick={() => setIsProfileModalOpen(false)}>Cancelar</Button>
             <Button type="submit" variant="primary">💾 Guardar Cambios</Button>
           </div>

@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import './styles/index.css';
 import './styles/global.css';
+import './styles/ui.css';
+import './styles/blocks.css';
 
 // Crear la instancia del cliente de TanStack Query
 const queryClient = new QueryClient({

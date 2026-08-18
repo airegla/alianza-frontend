@@ -1,72 +1,90 @@
 /**
-  * Nombre: MainLayout.jsx
-  * Ruta relativa: frontend/src/layouts/MainLayout.jsx
-  * Descripción: Layout principal con barra superior institucional, control de acceso a menús por rol y contenedor para rutas anidadas.
+ * Nombre: MainLayout.jsx
+ * Ruta relativa: frontend/src/components/MainLayout.jsx
+ * Descripción: Layout principal con barra superior e items de navegación dinámica por rol.
  */
 
 import React from 'react';
-import { Link, useNavigate, useLocation, Outlet } from 'react-router-dom';
+import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import '../styles/MainLayout.css';
 
-export default function MainLayout() {
+export const MainLayout = ({ children }) => {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const userRoles = user?.roles || [];
+  const isAdmin = userRoles.includes('ADMIN');
+  const isProfesor = userRoles.includes('PROFESOR');
+  const isStudent = userRoles.includes('ESTUDIANTE') || userRoles.includes('SOCIO');
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  const userRoles = user?.roles || [];
+  const getNavItems = () => {
+    const items = [];
+    items.push({ path: '/dashboard', label: 'Dashboard' });
 
-  // Definición centralizada — corrección: Académico solo ADMIN
-  const menuItems = [
-    { label: 'Dashboard', path: '/dashboard', roles: null },
-    { label: 'Usuarios', path: '/users', roles: ['ADMIN'] },
-    { label: 'Académico', path: '/academic', roles: ['ADMIN'] },
-    { label: 'Aulas y Horarios', path: '/rooms', roles: ['ADMIN', 'PROFESOR'] },
-    { label: 'Panel Docente', path: '/teacher', roles: ['ADMIN', 'PROFESOR'] },
-    { label: 'Portal Alumno/Socio', path: '/portal', roles: ['ESTUDIANTE', 'SOCIO', 'ADMIN'] },
-    { label: 'Caja y Finanzas', path: '/finance', roles: ['ADMIN'] },
-    { label: 'Liquidación Docente', path: '/payroll', roles: ['ADMIN'] },
-  ];
+    if (isAdmin) {
+      items.push(
+        { path: '/academic', label: 'Académico' },
+        { path: '/rooms', label: 'Aulas y Horarios' },
+        { path: '/teacher', label: 'Panel Docente' },
+        { path: '/portal', label: 'Portal Alumnos' },
+        { path: '/finance', label: 'Tesorería' },
+        { path: '/payroll', label: 'Liquidación Docente' },
+        { path: '/users', label: 'Usuarios' }
+      );
+    } else if (isProfesor) {
+      items.push(
+        { path: '/rooms', label: 'Aulas y Horarios' },
+        { path: '/teacher', label: 'Panel Docente' }
+      );
+    } else if (isStudent) {
+      items.push(
+        { path: '/portal', label: 'Mi Portal' }
+      );
+    }
+    return items;
+  };
 
-  const visibleMenuItems = menuItems.filter((item) => {
-    if (!item.roles) return true;
-    return item.roles.some((role) => userRoles.includes(role));
-  });
+  const navItems = getNavItems();
 
   return (
-    <div className="layout-container" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <header style={{ backgroundColor: '#1e293b', color: '#ffffff', padding: '12px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 'bold', color: '#38bdf8' }}>Alianza Francesa</h2>
-          <span style={{ fontSize: '0.85rem', backgroundColor: '#334155', padding: '4px 8px', borderRadius: '4px' }}>Reconquista</span>
+    <div className="main-layout-container">
+      <header className="main-header">
+        <div className="main-brand-box">
+          <h2 className="main-brand-title">Alianza Francesa</h2>
+          <span className="main-brand-tag">Reconquista</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontWeight: '600', fontSize: '0.9rem' }}>{user?.firstName} {user?.lastName}</div>
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{userRoles.join(' | ')}</div>
+        <div className="main-user-box">
+          <div className="main-user-info">
+            <div className="main-user-name">{user?.firstName} {user?.lastName}</div>
+            <div className="main-user-roles">{userRoles.join(' | ')}</div>
           </div>
-          <button onClick={handleLogout} style={{ backgroundColor: '#ef4444', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '500' }}>Salir</button>
+          <button onClick={handleLogout} className="main-logout-btn">Salir</button>
         </div>
       </header>
 
-      <nav style={{ backgroundColor: '#0f172a', padding: '0 24px', display: 'flex', gap: '8px', overflowX: 'auto', borderBottom: '1px solid #1e293b' }}>
-        {visibleMenuItems.map((item) => {
+      <nav className="main-nav">
+        {navItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
-            <Link key={item.path} to={item.path} style={{ color: isActive? '#38bdf8' : '#94a3b8', textDecoration: 'none', padding: '12px 16px', fontSize: '0.9rem', fontWeight: isActive? '600' : '400', borderBottom: isActive? '2px solid #38bdf8' : '2px solid transparent', whiteSpace: 'nowrap', transition: 'all 0.2s ease' }}>
+            <Link key={item.path} to={item.path} className={`main-nav-link ${isActive ? 'active' : ''}`}>
               {item.label}
             </Link>
           );
         })}
       </nav>
 
-      <main style={{ flex: 1, padding: '24px', backgroundColor: '#f8fafc' }}>
-        <Outlet />
+      <main className="main-content">
+        {children || <Outlet />}
       </main>
     </div>
   );
-}
+};
+
+export default MainLayout;
